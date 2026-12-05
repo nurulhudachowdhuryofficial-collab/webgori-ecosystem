@@ -3,57 +3,74 @@
 @tailwind utilities;
 
 :root {
-  --bg-canvas: #f8f9fb;
+  --bg-canvas: #f7f8fa;
   --fg-primary: #050505;
   --accent-royal: #1877f2;
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: #f8f9fb;
+  background-color: #f7f8fa;
   color: #050505;
 }
 
 body {
-  font-family: var(--font-hind), var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-outfit), var(--font-anek), var(--font-hind), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.01em;
   overflow-x: hidden;
 }
 
 @layer utilities {
+  .font-luxury-italic {
+    font-family: var(--font-cormorant), var(--font-galada), Georgia, serif;
+    font-style: italic;
+    letter-spacing: -0.015em;
+  }
+
+  .font-cursive-accent {
+    font-family: var(--font-dancing), var(--font-galada), cursive;
+    letter-spacing: 0.01em;
+  }
+
+  .font-bangla-cursive {
+    font-family: var(--font-galada), var(--font-anek), cursive;
+  }
+
   .glass-white {
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 10px 36px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.78));
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    border: 1px solid rgba(0, 0, 0, 0.075);
+    box-shadow: 0 14px 44px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.98);
   }
 
   .glass-white-strong {
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(28px) saturate(190%);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.88));
+    backdrop-filter: blur(32px) saturate(200%);
+    -webkit-backdrop-filter: blur(32px) saturate(200%);
     border: 1px solid rgba(0, 0, 0, 0.09);
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 1);
+    box-shadow: 0 28px 75px rgba(0, 0, 0, 0.085), inset 0 1px 0 rgba(255, 255, 255, 1);
   }
 
   .glass-obsidian {
-    background: rgba(8, 8, 10, 0.92);
-    backdrop-filter: blur(24px) saturate(160%);
-    -webkit-backdrop-filter: blur(24px) saturate(160%);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    background: radial-gradient(circle at top right, rgba(24, 119, 242, 0.14), transparent 45%),
+      linear-gradient(160deg, #0d0d11 0%, #040405 100%);
+    backdrop-filter: blur(28px) saturate(170%);
+    -webkit-backdrop-filter: blur(28px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   }
 
   .subtle-grid {
-    background-size: 40px 40px;
-    background-image: linear-gradient(to right, rgba(0, 0, 0, 0.035) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+    background-size: 48px 48px;
+    background-image: radial-gradient(circle at 50% 0%, rgba(24, 119, 242, 0.055), transparent 52%),
+      linear-gradient(to right, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
   }
 }
 
-/* Clean custom scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;

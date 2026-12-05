@@ -31,7 +31,7 @@ import { playWebgoriSound } from "@/lib/sound-engine";
 
 export default function MerchantDashboardPage() {
   const router = useRouter();
-  const [lang, setLang] = useState<Language>("bn");
+  const [lang, setLang] = useState<Language>("en");
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<Omit<
     UserAccount,

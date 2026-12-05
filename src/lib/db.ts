@@ -32,11 +32,64 @@ function buildSeedDatabase(): WebgoriDatabase {
   const demoOwnerId = "usr_demo_showcase";
   const demoSite = createNewStoreSite({
     ownerId: demoOwnerId,
-    name: "অবসিডিয়ান লাইফস্টাইল",
+    name: "Obsidian Maison",
     slug: "obsidian-bd",
     category: "ecommerce",
     email: "demo@webgori.com",
     phone: "01711000000",
+  });
+  demoSite.name = "অবসিডিয়ান মেইসন";
+  demoSite.nameEn = "Obsidian Maison";
+  demoSite.logoText = "Obsidian";
+  demoSite.defaultLanguage = "en";
+  demoSite.landingPages.unshift({
+    id: "lp_flagship_watch",
+    slug: "sapphire-chronograph",
+    title: "অবসিডিয়ান স্যাফায়ার ক্রোনোগ্রাফ — লিমিটেড এডিশন অফার",
+    titleEn: "The Obsidian Sapphire Chronograph — Collector's Edition",
+    subtitle: "স্ক্র্যাচ-প্রুফ স্যাফায়ার ক্রিস্টাল গ্লাস, সুইস-অনুপ্রাণিত মিনিমাল ডায়াল এবং ২ বছরের ওয়ারেন্টি—সারাদেশে ক্যাশ অন ডেলিভারি।",
+    subtitleEn: "Engineered from surgical-grade 316L stainless steel with domed sapphire crystal and 2-year international warranty. Pay only after inspecting at your doorstep.",
+    heroImage: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=85",
+    productId: "prd-ec-3",
+    price: 3490,
+    compareAtPrice: 4800,
+    benefits: [
+      "Scratch-Proof Domed Sapphire Crystal & Precision Quartz Movement",
+      "Zero Advance Needed — Inspect First with Nationwide Cash on Delivery",
+      "2-Year Official Warranty Card & Signature Matte-Black Gift Box Included",
+    ],
+    testimonials: [
+      {
+        name: "Arifur Rahman",
+        location: "Gulshan, Dhaka",
+        text: "Looks and feels like a $500 Swiss timepiece on the wrist. The matte black box presentation is extraordinary.",
+        rating: 5,
+      },
+      {
+        name: "Tanvir Hasan",
+        location: "Chattogram",
+        text: "Received within 24 hours via Steadfast. Crystal clarity and strap finish exceeded all expectations.",
+        rating: 5,
+      },
+    ],
+    faqs: [
+      {
+        q: "Do I need to pay anything in advance?",
+        a: "No! Enjoy 100% Cash on Delivery across Bangladesh—open and check your timepiece upon delivery.",
+      },
+      {
+        q: "Is the watch water-resistant and covered by warranty?",
+        a: "Yes, 5ATM water-resistant and backed by our 2-year official movement replacement warranty.",
+      },
+    ],
+    urgencyMinutes: 38,
+    views: 142,
+    ordersCount: 19,
+    lastVisitedAt: now.toISOString(),
+    inactivityWarnedAt: null,
+    keepConfirmed: true,
+    status: "active",
+    createdAt: now.toISOString(),
   });
 
   // Add realistic sample order to showcase analytics on the public demo store

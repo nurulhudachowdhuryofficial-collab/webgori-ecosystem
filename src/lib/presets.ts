@@ -571,16 +571,16 @@ export function buildCategoryStarterProducts(category: BusinessCategory): {
     };
   }
 
-  // Default: E-Commerce (Includes Panjabi -> Matching Salwar/Pajama 1-Click Thank You Upsell!)
+  // Default: E-Commerce (Primary English Luxury + Seamless Bangla)
   return {
-    categories: ["প্রিমিয়াম পাঞ্জাবি", "লাক্সারি ঘড়ি", "এক্সেসরিজ ও পায়জামা"],
+    categories: ["Heritage Menswear", "Luxury Timepieces", "Essentials & Tailoring"],
     bannerTitle: "আভিজাত্য ও আধুনিকতার নিখুঁত ছোঁয়া আপনার প্রতিটি স্টাইলে",
-    bannerTitleEn: "Timeless Craftsmanship Meets Modern Everyday Luxury",
+    bannerTitleEn: "Timeless Atelier Craftsmanship Meets Modern Everyday Luxury",
     bannerSubtitle: "১০০% প্রিমিয়াম ফেব্রিক ও অরিজিনাল কালেকশন—সারাদেশে দ্রুত ক্যাশ অন ডেলিভারি।",
-    bannerSubtitleEn: "Curated festive wear, minimal timepieces & nationwide Cash on Delivery.",
-    bannerImage: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1400&q=85",
+    bannerSubtitleEn: "Curated luxury timepieces, signature Egyptian cotton menswear & nationwide Cash on Delivery.",
+    bannerImage: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1500&q=85",
     bannerCta: "কালেকশন দেখুন",
-    bannerCtaEn: "Shop Collection",
+    bannerCtaEn: "Explore Maison Collection",
     products: [
       {
         id: "prd-ec-1",
@@ -591,7 +591,7 @@ export function buildCategoryStarterProducts(category: BusinessCategory): {
         descriptionEn: "Crafted from breathable 100% Egyptian cotton with subtle tonal collar embroidery and tailored luxury fit.",
         price: 2290,
         compareAtPrice: 2990,
-        category: "প্রিমিয়াম পাঞ্জাবি",
+        category: "Heritage Menswear",
         images: [
           "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=900&q=85",
         ],
@@ -601,18 +601,18 @@ export function buildCategoryStarterProducts(category: BusinessCategory): {
         productType: "physical",
         upsellProductIds: ["prd-ec-2"],
         featured: true,
-        badge: "ঈদ ও ফেস্টিভ হিট",
+        badge: "Signature Piece",
       },
       {
         id: "prd-ec-2",
         slug: "matching-stitch-salwar-pajama",
         name: "ম্যাচিং প্রিমিয়াম স্টিচ সেলোয়ার / আলিগড় পায়জামা",
-        nameEn: "Matching Premium Tailored Salwar / Aligarh Pajama",
+        nameEn: "Matching Tailored Combed-Cotton Aligarh Pajama",
         description: "পাঞ্জাবির সাথে শতভাগ ম্যাচিং সফট কটন সেলোয়ার ও আলিগড় পায়জামা—আরামদায়ক ওয়েস্টব্যান্ড ও প্রিমিয়াম ফিনিশিং।",
-        descriptionEn: "Ultra-comfortable combed cotton matching Salwar/Pajama tailored to complete your Panjabi look.",
+        descriptionEn: "Ultra-comfortable combed cotton tailored Aligarh Pajama crafted to complete your Panjabi ensemble.",
         price: 690,
         compareAtPrice: 990,
-        category: "এক্সেসরিজ ও পায়জামা",
+        category: "Essentials & Tailoring",
         images: [
           "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=900&q=85",
         ],
@@ -622,18 +622,18 @@ export function buildCategoryStarterProducts(category: BusinessCategory): {
         productType: "physical",
         upsellProductIds: [],
         featured: true,
-        badge: "ম্যাচিং কম্বো",
+        badge: "Matching Pair",
       },
       {
         id: "prd-ec-3",
         slug: "minimal-sapphire-chronograph",
         name: "মিনিমাল স্যাফায়ার গ্লাস স্টেইনলেস ঘড়ি",
-        nameEn: "Minimalist Sapphire Glass Chronograph Watch",
+        nameEn: "Obsidian Sapphire Crystal Chronograph",
         description: "স্ক্র্যাচ-প্রুফ স্যাফায়ার ক্রিস্টাল গ্লাস, জাপানিজ কোয়ার্টজ মুভমেন্ট এবং ২ বছরের অফিসিয়াল ওয়ারেন্টি।",
-        descriptionEn: "Scratch-resistant sapphire crystal, Japanese quartz movement, 5ATM water resistance & 2-year warranty.",
+        descriptionEn: "Domed scratch-resistant sapphire crystal, Swiss-inspired minimalist dial, 5ATM water resistance & 2-year warranty.",
         price: 3490,
         compareAtPrice: 4800,
-        category: "লাক্সারি ঘড়ি",
+        category: "Luxury Timepieces",
         images: [
           "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=85",
         ],
@@ -643,18 +643,18 @@ export function buildCategoryStarterProducts(category: BusinessCategory): {
         productType: "physical",
         upsellProductIds: ["prd-ec-4"],
         featured: true,
-        badge: "২ বছর ওয়ারেন্টি",
+        badge: "2-Year Warranty",
       },
       {
         id: "prd-ec-4",
         slug: "handcrafted-leather-wallet",
         name: "হ্যান্ডক্রাফটেড ফুল-গ্রেইন লেদার ওয়ালেট",
-        nameEn: "Handcrafted Full-Grain Minimal Leather Wallet",
+        nameEn: "Handcrafted Full-Grain Obsidian Leather Bifold",
         description: "১০০% আসল কাউহাইড লেদারে তৈরি স্লিম RFID-সুরক্ষিত প্রিমিয়াম ওয়ালেট ও গিফট বক্স।",
-        descriptionEn: "Slim RFID-blocking full-grain cowhide wallet presented in a matte black gift box.",
+        descriptionEn: "Slim RFID-shielded full-grain Italian cowhide wallet presented in a signature matte black gift box.",
         price: 1190,
         compareAtPrice: 1650,
-        category: "এক্সেসরিজ ও পায়জামা",
+        category: "Essentials & Tailoring",
         images: [
           "https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=900&q=85",
         ],
@@ -895,7 +895,7 @@ export function createNewStoreSite(params: {
         createdAt: now,
       },
     ],
-    defaultLanguage: "bn",
+    defaultLanguage: "en",
     createdAt: now,
   };
 }

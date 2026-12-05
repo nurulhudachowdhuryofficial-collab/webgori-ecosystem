@@ -19,7 +19,7 @@ import { CheckoutPanel } from "./CheckoutPanel";
 
 export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
   const [site] = useState<StoreSite>(initialSite);
-  const [lang, setLang] = useState<Language>(site.defaultLanguage || "bn");
+  const [lang, setLang] = useState<Language>(site.defaultLanguage || "en");
   const [selectedCat, setSelectedCat] = useState<string>("all");
   const [cart, setCart] = useState<OrderItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -241,13 +241,22 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
         >
           <div className="grid lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-5">
-              <span
-                className={`inline-block text-xs font-bold px-3.5 py-1 ${tokens.badgeStyle}`}
-              >
-                {lang === "bn" ? "প্রিমিয়াম কালেকশন" : "Featured Collection"}
+              <span className="font-cursive-accent text-2xl text-[#1877F2] block">
+                {lang === "bn" ? "প্রিমিয়াম সিগনেচার কালেকশন" : "Signature Atelier Collection"}
               </span>
-              <h1 className="text-3xl sm:text-5xl font-extrabold leading-tight">
-                {lang === "bn" ? site.bannerTitle : site.bannerTitleEn}
+              <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight leading-[1.1]">
+                {lang === "bn" ? (
+                  site.bannerTitle
+                ) : (
+                  <>
+                    {site.bannerTitleEn.split("Meets")[0]}
+                    {site.bannerTitleEn.includes("Meets") && (
+                      <span className="font-luxury-italic font-normal block text-4xl sm:text-6xl mt-1">
+                        Meets{site.bannerTitleEn.split("Meets")[1]}
+                      </span>
+                    )}
+                  </>
+                )}
               </h1>
               <p className="text-sm sm:text-base opacity-80 leading-relaxed max-w-xl">
                 {lang === "bn" ? site.bannerSubtitle : site.bannerSubtitleEn}
@@ -355,12 +364,12 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
                   </Link>
 
                   <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-xl font-extrabold">
-                      ৳{prod.price}
+                    <span className="font-luxury-italic text-2xl font-bold">
+                      ৳{prod.price.toLocaleString()}
                     </span>
                     {prod.compareAtPrice && (
                       <span className="text-xs line-through opacity-50">
-                        ৳{prod.compareAtPrice}
+                        ৳{prod.compareAtPrice.toLocaleString()}
                       </span>
                     )}
                   </div>

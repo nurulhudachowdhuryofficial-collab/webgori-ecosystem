@@ -15,7 +15,7 @@ export function ProductDetailView({
   site: StoreSite;
   product: Product;
 }) {
-  const [lang, setLang] = useState<Language>(site.defaultLanguage || "bn");
+  const [lang, setLang] = useState<Language>(site.defaultLanguage || "en");
   const [qty, setQty] = useState(1);
   const [selectedVariant, setSelectedVariant] = useState<string>(
     product.variants[0]?.options[0] || ""

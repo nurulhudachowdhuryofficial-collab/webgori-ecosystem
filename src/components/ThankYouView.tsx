@@ -16,7 +16,7 @@ export function ThankYouView({
   initialOrder: Order;
 }) {
   const [order, setOrder] = useState<Order>(initialOrder);
-  const [lang, setLang] = useState<Language>(site.defaultLanguage || "bn");
+  const [lang, setLang] = useState<Language>(site.defaultLanguage || "en");
   const [addingUpsellId, setAddingUpsellId] = useState<string | null>(null);
 
   // Uses the INDEPENDENT Thank You Page Theme!

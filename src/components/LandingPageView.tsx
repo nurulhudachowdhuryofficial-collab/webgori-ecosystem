@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Clock, Star } from "lucide-react";
+import { CheckCircle2, Clock, Star, ShieldCheck } from "lucide-react";
 import { LandingPage, Language, StoreSite } from "@/lib/types";
 import { LanguageMenu } from "./LanguageMenu";
 import { CheckoutPanel } from "./CheckoutPanel";
@@ -14,7 +14,7 @@ export function LandingPageView({
   site: StoreSite;
   lp: LandingPage;
 }) {
-  const [lang, setLang] = useState<Language>(site.defaultLanguage || "bn");
+  const [lang, setLang] = useState<Language>(site.defaultLanguage || "en");
   const [secondsLeft, setSecondsLeft] = useState(lp.urgencyMinutes * 60);
   const [qty, setQty] = useState(1);
 
@@ -30,13 +30,15 @@ export function LandingPageView({
   const secs = secondsLeft % 60;
 
   return (
-    <div className="min-h-screen bg-[#F8F9FB] text-[#050505]">
-      {/* Urgency Countdown Bar */}
-      <div className="bg-[#050505] text-white py-2.5 px-4 text-center text-xs sm:text-sm font-bold flex items-center justify-center gap-2">
+    <div className="min-h-screen bg-[#F7F8FA] text-[#050505] subtle-grid">
+      {/* Luxury Urgency Bar */}
+      <div className="bg-[#050505] text-white py-2.5 px-4 text-center text-xs sm:text-sm font-medium flex items-center justify-center gap-2.5">
         <Clock className="w-4 h-4 text-[#1877F2]" />
         <span>
-          সীমিত সময়ের অফার শেষ হতে বাকি:{" "}
-          <span className="px-2 py-0.5 rounded bg-white text-black font-mono">
+          {lang === "bn"
+            ? "সীমিত সময়ের কালেক্টরস অফার শেষ হতে বাকি:"
+            : "Private Collector's Privilege Ends In:"}{" "}
+          <span className="px-2.5 py-0.5 rounded-md bg-white text-black font-mono font-bold ml-1">
             {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
           </span>
         </span>
@@ -44,16 +46,21 @@ export function LandingPageView({
 
       {/* Header */}
       <header className="glass-white border-b border-black/10 sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-          <Link href={`/s/${site.slug}`} className="font-extrabold text-lg">
-            {site.name}
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
+          <Link href={`/s/${site.slug}`} className="flex items-baseline gap-2">
+            <span className="font-bold text-xl tracking-tight">
+              {lang === "bn" ? site.name : site.nameEn}
+            </span>
+            <span className="font-cursive-accent text-lg text-[#1877F2]">
+              Atelier
+            </span>
           </Link>
           <div className="flex items-center gap-3">
             <a
               href="#lp-order"
-              className="px-4 py-2 rounded-xl bg-[#050505] text-white text-xs sm:text-sm font-bold"
+              className="px-5 py-2.5 rounded-full bg-[#050505] text-white text-xs sm:text-sm font-semibold hover:bg-zinc-800 transition"
             >
-              এখনই অর্ডার করুন
+              {lang === "bn" ? "এখনই অর্ডার করুন" : "Reserve Yours Now"}
             </a>
             <LanguageMenu lang={lang} onChange={setLang} />
           </div>
@@ -61,59 +68,89 @@ export function LandingPageView({
       </header>
 
       {/* Hero Funnel Block */}
-      <section className="max-w-5xl mx-auto px-4 py-10 sm:py-14">
-        <div className="glass-white-strong rounded-[32px] p-6 sm:p-10 grid md:grid-cols-12 gap-8 items-center">
-          <div className="md:col-span-7 space-y-5">
-            <span className="inline-block px-3.5 py-1 rounded-full bg-[#1877F2]/10 text-[#1877F2] text-xs font-extrabold">
-              🔥 স্পেশাল ল্যান্ডিং পেজ অফার
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
+        <div className="glass-white-strong rounded-[38px] p-7 sm:p-12 grid md:grid-cols-12 gap-10 items-center">
+          <div className="md:col-span-7 space-y-6">
+            <span className="font-cursive-accent text-2xl text-[#1877F2] block">
+              {lang === "bn" ? "এক্সক্লুসিভ সিগনেচার কালেকশন" : "Limited Edition Release"}
             </span>
-            <h1 className="text-3xl sm:text-4xl font-extrabold leading-tight">
-              {lang === "bn" ? lp.title : lp.titleEn}
+            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.12]">
+              {lang === "bn" ? (
+                lp.title
+              ) : (
+                <>
+                  {lp.titleEn.split("—")[0]}
+                  {lp.titleEn.includes("—") && (
+                    <span className="font-luxury-italic font-normal block text-4xl sm:text-5xl text-zinc-700 mt-1">
+                      — {lp.titleEn.split("—")[1]}
+                    </span>
+                  )}
+                </>
+              )}
             </h1>
             <p className="text-zinc-600 text-sm sm:text-base leading-relaxed">
               {lang === "bn" ? lp.subtitle : lp.subtitleEn}
             </p>
 
-            <div className="flex items-baseline gap-3">
-              <span className="text-3xl sm:text-4xl font-extrabold text-[#050505]">
-                অফার মূল্য: ৳{lp.price}
+            <div className="flex items-baseline gap-3.5 pt-1">
+              <span className="font-luxury-italic text-4xl sm:text-5xl font-bold text-[#050505]">
+                ৳{lp.price.toLocaleString()}
               </span>
               {lp.compareAtPrice && (
                 <span className="text-lg line-through text-zinc-400">
-                  ৳{lp.compareAtPrice}
+                  ৳{lp.compareAtPrice.toLocaleString()}
                 </span>
               )}
             </div>
 
-            <a
-              href="#lp-order"
-              className="inline-block px-8 py-4 rounded-2xl bg-[#050505] text-white font-extrabold text-base shadow-obsidian hover:bg-zinc-800 transition"
-            >
-              অর্ডার করতে নিচে ক্লিক করুন ↓
-            </a>
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <a
+                href="#lp-order"
+                className="inline-block px-8 py-4 rounded-full bg-[#050505] text-white font-semibold text-sm sm:text-base shadow-obsidian hover:bg-zinc-800 transition"
+              >
+                {lang === "bn"
+                  ? "অর্ডার করতে নিচে ক্লিক করুন ↓"
+                  : "Proceed to Express Reservation ↓"}
+              </a>
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500">
+                <ShieldCheck className="w-4 h-4 text-[#1877F2]" />
+                <span>
+                  {lang === "bn"
+                    ? "পণ্য হাতে পেয়ে মূল্য পরিশোধ"
+                    : "Inspect First • Cash on Delivery"}
+                </span>
+              </span>
+            </div>
           </div>
 
           <div className="md:col-span-5">
             <img
               src={lp.heroImage}
-              alt={lp.title}
-              className="w-full h-72 sm:h-80 object-cover rounded-3xl shadow-xl border border-black/10"
+              alt={lp.titleEn}
+              className="w-full h-80 sm:h-[420px] object-cover rounded-[30px] shadow-2xl border border-black/10"
             />
           </div>
         </div>
       </section>
 
       {/* Why Buy From Us Benefits */}
-      <section className="max-w-5xl mx-auto px-4 py-6">
-        <div className="bg-[#050505] text-white rounded-[32px] p-7 sm:p-10 space-y-5">
-          <h2 className="text-2xl font-extrabold">
-            কেন আমাদের থেকে নিশ্চিন্তে নিবেন?
-          </h2>
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+        <div className="glass-obsidian text-white rounded-[36px] p-8 sm:p-12 space-y-6">
+          <div>
+            <span className="font-cursive-accent text-xl text-[#1877F2]">
+              Uncompromising Standards
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-bold mt-1">
+              {lang === "bn"
+                ? "কেন আমাদের থেকে নিশ্চিন্তে নিবেন?"
+                : "Crafted for Those Who Appreciate Distinction"}
+            </h2>
+          </div>
           <div className="grid sm:grid-cols-3 gap-4">
             {lp.benefits.map((b, i) => (
               <div
                 key={i}
-                className="p-4 rounded-2xl bg-white/10 border border-white/10 flex items-start gap-3 text-sm"
+                className="p-5 rounded-2xl bg-white/[0.07] border border-white/10 flex items-start gap-3 text-sm leading-relaxed"
               >
                 <CheckCircle2 className="w-5 h-5 text-[#1877F2] shrink-0 mt-0.5" />
                 <span>{b}</span>
@@ -125,20 +162,27 @@ export function LandingPageView({
 
       {/* Customer Reviews */}
       {lp.testimonials.length > 0 && (
-        <section className="max-w-5xl mx-auto px-4 py-8">
-          <h2 className="text-2xl font-extrabold mb-5 text-center">
-            সম্মানিত ক্রেতাদের মতামত
-          </h2>
-          <div className="grid sm:grid-cols-2 gap-4">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+          <div className="text-center mb-8">
+            <span className="font-cursive-accent text-xl text-[#1877F2]">
+              Clientele Reflections
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-bold mt-1">
+              {lang === "bn" ? "সম্মানিত ক্রেতাদের মতামত" : "Verified Patron Reviews"}
+            </h2>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-5">
             {lp.testimonials.map((t, i) => (
-              <div key={i} className="glass-white rounded-2xl p-5">
-                <div className="flex gap-1 text-amber-500 mb-2">
+              <div key={i} className="glass-white rounded-3xl p-6">
+                <div className="flex gap-1 text-amber-500 mb-3">
                   {Array.from({ length: t.rating }).map((_, idx) => (
                     <Star key={idx} className="w-4 h-4 fill-current" />
                   ))}
                 </div>
-                <p className="text-sm text-zinc-700">“{t.text}”</p>
-                <div className="mt-3 text-xs font-bold text-zinc-900">
+                <p className="font-luxury-italic text-lg text-zinc-800 leading-relaxed">
+                  “{t.text}”
+                </p>
+                <div className="mt-4 text-xs font-bold uppercase tracking-wider text-zinc-900">
                   — {t.name}, {t.location}
                 </div>
               </div>
@@ -148,34 +192,37 @@ export function LandingPageView({
       )}
 
       {/* Direct Embedded Checkout */}
-      <section id="lp-order" className="max-w-3xl mx-auto px-4 py-10 pb-20">
-        <div className="mb-4 glass-white rounded-2xl p-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      <section id="lp-order" className="max-w-3xl mx-auto px-4 py-10 pb-24">
+        <div className="mb-5 glass-white rounded-3xl p-4 sm:p-5 flex items-center justify-between">
+          <div className="flex items-center gap-3.5">
             <img
               src={lp.heroImage}
-              alt={lp.title}
-              className="w-14 h-14 rounded-xl object-cover"
+              alt={lp.titleEn}
+              className="w-16 h-16 rounded-2xl object-cover"
             />
             <div>
-              <div className="font-extrabold text-sm sm:text-base">
-                {lp.title}
+              <div className="font-bold text-sm sm:text-base">
+                {lang === "bn" ? lp.title : lp.titleEn}
               </div>
-              <div className="text-xs text-zinc-600">একক মূল্য: ৳{lp.price}</div>
+              <div className="text-xs text-zinc-500 mt-0.5">
+                {lang === "bn" ? "একক অফার মূল্য:" : "Privilege Price:"}{" "}
+                <strong>৳{lp.price}</strong>
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setQty((q) => Math.max(1, q - 1))}
-              className="w-8 h-8 rounded-lg bg-zinc-200 font-bold"
+              className="w-8 h-8 rounded-full bg-zinc-200 font-bold"
             >
               -
             </button>
-            <span className="font-extrabold px-2">{qty}</span>
+            <span className="font-bold px-2">{qty}</span>
             <button
               type="button"
               onClick={() => setQty((q) => q + 1)}
-              className="w-8 h-8 rounded-lg bg-zinc-200 font-bold"
+              className="w-8 h-8 rounded-full bg-zinc-200 font-bold"
             >
               +
             </button>
@@ -190,7 +237,7 @@ export function LandingPageView({
           items={[
             {
               productId: lp.productId || lp.id,
-              name: lp.title,
+              name: lang === "bn" ? lp.title : lp.titleEn,
               price: lp.price,
               quantity: qty,
               image: lp.heroImage,
