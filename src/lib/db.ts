@@ -38,10 +38,10 @@ function buildSeedDatabase(): WebgoriDatabase {
     email: "demo@webgori.com",
     phone: "01711000000",
   });
-  demoSite.name = "অবসিডিয়ান মেইসন";
+  demoSite.name = "Obsidian Maison BD";
   demoSite.nameEn = "Obsidian Maison";
   demoSite.logoText = "Obsidian";
-  demoSite.defaultLanguage = "en";
+  demoSite.defaultLanguage = "bn";
   demoSite.landingPages.unshift({
     id: "lp_flagship_watch",
     slug: "sapphire-chronograph",

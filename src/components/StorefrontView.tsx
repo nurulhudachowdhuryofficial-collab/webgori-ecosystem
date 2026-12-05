@@ -2,14 +2,23 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Heart,
   MessageCircle,
   Phone,
+  RefreshCw,
+  Search,
   Send,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
+  Star,
   Trash2,
+  Truck,
   X,
 } from "lucide-react";
 import { Language, OrderItem, Product, StoreSite } from "@/lib/types";
@@ -19,8 +28,13 @@ import { CheckoutPanel } from "./CheckoutPanel";
 
 export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
   const [site] = useState<StoreSite>(initialSite);
-  const [lang, setLang] = useState<Language>(site.defaultLanguage || "en");
+  const [lang, setLang] = useState<Language>(site.defaultLanguage || "bn");
   const [selectedCat, setSelectedCat] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [wishlist, setWishlist] = useState<string[]>([]);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [flashSecs, setFlashSecs] = useState(3 * 3600 + 42 * 60 + 19);
+
   const [cart, setCart] = useState<OrderItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
 
@@ -33,7 +47,7 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
   >([
     {
       sender: "ai",
-      text: `আসসালামু আলাইকুম! ${site.name}-এ স্বাগতম। আমাদের কোনো পণ্য বা ডেলিভারি সম্পর্কে প্রশ্ন থাকলে লিখুন!`,
+      text: `আসসালামু আলাইকুম! ${site.name}-এ স্বাগতম। আমাদের কোনো Product বা Delivery সম্পর্কে জানতে লিখুন!`,
     },
   ]);
   const [sendingChat, setSendingChat] = useState(false);
@@ -41,6 +55,64 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
   const tokens = getThemeTokens(site.themes.home);
   const sessionIdRef = useRef<string>("");
   const startTimeRef = useRef<number>(Date.now());
+
+  // Build 3 dynamic retail campaign banner slides from the brand's catalog
+  const heroSlides = [
+    {
+      tag: lang === "bn" ? "NEW SEASON COLLECTION" : "SIGNATURE ATELIER",
+      title: lang === "bn" ? site.bannerTitle : site.bannerTitleEn,
+      sub: lang === "bn" ? site.bannerSubtitle : site.bannerSubtitleEn,
+      image: site.bannerImage,
+      cta: lang === "bn" ? site.bannerCta : site.bannerCtaEn,
+      offerBadge: "UP TO 30% OFF",
+    },
+    ...(site.products[0]
+      ? [
+          {
+            tag: site.products[0].category.toUpperCase(),
+            title:
+              lang === "bn" ? site.products[0].name : site.products[0].nameEn,
+            sub:
+              lang === "bn"
+                ? site.products[0].description
+                : site.products[0].descriptionEn,
+            image: site.products[0].images[0],
+            cta: lang === "bn" ? "এখনই অর্ডার করুন" : "Shop Featured Piece",
+            offerBadge: `ONLY ৳${site.products[0].price}`,
+          },
+        ]
+      : []),
+    ...(site.products[2]
+      ? [
+          {
+            tag: site.products[2].category.toUpperCase(),
+            title:
+              lang === "bn" ? site.products[2].name : site.products[2].nameEn,
+            sub:
+              lang === "bn"
+                ? site.products[2].description
+                : site.products[2].descriptionEn,
+            image: site.products[2].images[0],
+            cta: lang === "bn" ? "কালেকশন দেখুন" : "Explore Timepieces",
+            offerBadge: `LIMITED EDITION`,
+          },
+        ]
+      : []),
+  ];
+
+  // Auto-advance Hero Banner Slider + Flash Deal Timer
+  useEffect(() => {
+    const sTimer = setInterval(() => {
+      setSlideIdx((i) => (i + 1) % heroSlides.length);
+    }, 4500);
+    const fTimer = setInterval(() => {
+      setFlashSecs((s) => (s > 0 ? s - 1 : 7200));
+    }, 1000);
+    return () => {
+      clearInterval(sTimer);
+      clearInterval(fTimer);
+    };
+  }, [heroSlides.length]);
 
   // Real Performance Load Speed + Stay Duration Telemetry Beacon
   useEffect(() => {
@@ -117,6 +189,12 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
     }).catch(() => {});
   };
 
+  const toggleWishlist = (id: string) => {
+    setWishlist((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
   const handleSendCustomerChat = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!chatInput.trim()) return;
@@ -144,31 +222,80 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
     }
   };
 
-  const filteredProducts =
-    selectedCat === "all"
-      ? site.products
-      : site.products.filter((p) => p.category === selectedCat);
+  // Build visual category cards with representative product photo & count
+  const categoryShowcase = site.categories.map((catName) => {
+    const catProds = site.products.filter((p) => p.category === catName);
+    return {
+      name: catName,
+      count: catProds.length,
+      image:
+        catProds[0]?.images[0] ||
+        "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=600&q=80",
+    };
+  });
+
+  const filteredProducts = site.products.filter((p) => {
+    const matchCat = selectedCat === "all" || p.category === selectedCat;
+    const q = searchQuery.trim().toLowerCase();
+    const matchSearch =
+      !q ||
+      p.name.toLowerCase().includes(q) ||
+      p.nameEn.toLowerCase().includes(q) ||
+      p.category.toLowerCase().includes(q);
+    return matchCat && matchSearch;
+  });
 
   const totalItems = cart.reduce((s, i) => s + i.quantity, 0);
+  const cartSubtotal = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+  const activeSlide = heroSlides[slideIdx] || heroSlides[0];
+
+  const hrs = Math.floor(flashSecs / 3600);
+  const mins = Math.floor((flashSecs % 3600) / 60);
+  const secs = flashSecs % 60;
 
   return (
-    <div className={tokens.pageWrap}>
-      {/* Flash Deal Top Bar when Flash or Editorial theme active */}
-      {(tokens.layoutVariant === "flash" ||
-        tokens.layoutVariant === "editorial") && (
-        <div className="bg-[#1877F2] text-white text-center text-xs font-bold py-2 px-4">
-          {lang === "bn"
-            ? `⚡ স্পেশাল অফার চলছে! সারাদেশে ক্যাশ অন ডেলিভারি • হটলাইন: ${site.phone}`
-            : `⚡ Special Offer Live! Nationwide Cash on Delivery • Call: ${site.phone}`}
+    <div
+      className={
+        tokens.isDark
+          ? "bg-[#070709] text-white min-h-screen"
+          : "bg-[#FFFFFF] text-[#0A0A0A] min-h-screen"
+      }
+    >
+      {/* 1. Retail Top Offer & Hotline Bar */}
+      <div className="bg-[#050505] text-white text-[11px] sm:text-xs py-2 px-4 border-b border-white/10">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+          <div className="font-medium">
+            🚚 সারাদেশে দ্রুত <strong>Cash on Delivery</strong> • কোড{" "}
+            <span className="px-1.5 py-0.5 rounded bg-[#1877F2] text-white font-bold">
+              WELCOME10
+            </span>{" "}
+            দিলেই ১০% ছাড়!
+          </div>
+          <div className="hidden sm:flex items-center gap-4 text-zinc-300">
+            <a href={`tel:${site.phone}`} className="hover:text-white">
+              📞 Hotline: {site.phone}
+            </a>
+            <span>• ১০০% অরিজিনাল গ্যারান্টি</span>
+          </div>
         </div>
-      )}
+      </div>
 
-      {/* Storefront Sticky Header */}
-      <header className={`sticky top-0 z-30 ${tokens.headerWrap}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
-          <Link href={`/s/${site.slug}`} className="flex items-center gap-2.5">
+      {/* 2. Authentic Retail Brand Header with Search Bar + Wishlist + Cart */}
+      <header
+        className={`sticky top-0 z-30 border-b ${
+          tokens.isDark
+            ? "bg-[#09090D]/95 border-white/10 text-white"
+            : "bg-white/95 border-zinc-200 text-zinc-950"
+        } backdrop-blur-xl`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">
+          {/* Brand Mark */}
+          <Link
+            href={`/s/${site.slug}`}
+            className="flex items-center gap-2.5 shrink-0"
+          >
             <div
-              className={`w-10 h-10 rounded-2xl flex items-center justify-center font-extrabold text-lg ${
+              className={`w-10 h-10 rounded-full flex items-center justify-center font-luxury-italic text-xl font-bold ${
                 tokens.isDark
                   ? "bg-white text-black"
                   : "bg-[#050505] text-white"
@@ -177,144 +304,120 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
               {site.logoText.slice(0, 1).toUpperCase()}
             </div>
             <div>
-              <div className="font-extrabold text-base sm:text-lg leading-tight">
+              <div className="font-extrabold text-base sm:text-xl tracking-tight leading-none">
                 {lang === "bn" ? site.name : site.nameEn}
               </div>
-              <div className="text-[11px] opacity-60">{site.phone}</div>
+              <div className="text-[10px] uppercase tracking-[0.2em] opacity-55 mt-0.5">
+                Official Brand Store
+              </div>
             </div>
           </Link>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Center Live Product Search Bar */}
+          <div className="hidden md:flex flex-1 max-w-md relative">
+            <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 opacity-45" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={
+                lang === "bn"
+                  ? "পণ্য খুঁজুন (যেমন: Panjabi, Watch, Oud)..."
+                  : "Search collection, watches, menswear..."
+              }
+              className={`w-full pl-10 pr-4 py-2.5 rounded-full text-xs sm:text-sm border focus:outline-none ${
+                tokens.isDark
+                  ? "bg-white/10 border-white/15 text-white placeholder:text-zinc-400"
+                  : "bg-zinc-100/90 border-zinc-200 text-zinc-900 placeholder:text-zinc-500 focus:bg-white focus:border-black"
+              }`}
+            />
+          </div>
+
+          {/* Right Retail Actions */}
+          <div className="flex items-center gap-2 sm:gap-2.5">
             {site.landingPages.filter((l) => l.status !== "archived")[0] && (
               <Link
                 href={`/s/${site.slug}/lp/${site.landingPages[0].slug}`}
-                className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#1877F2]/10 text-[#1877F2] hover:bg-[#1877F2]/20 transition"
+                className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-red-500/10 text-red-600 hover:bg-red-500/20 transition"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>
-                  {lang === "bn" ? "স্পেশাল অফার পেজ" : "Special Funnel"}
-                </span>
+                <span>Flash Funnel</span>
               </Link>
             )}
 
             <button
               type="button"
               onClick={() => setChatOpen(true)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold ${tokens.secondaryBtn}`}
+              className={`p-2.5 rounded-full border transition ${
+                tokens.isDark
+                  ? "border-white/15 hover:bg-white/10"
+                  : "border-zinc-200 hover:bg-zinc-100"
+              }`}
+              title="Live Support"
             >
               <MessageCircle className="w-4 h-4" />
-              <span className="hidden sm:inline">
-                {lang === "bn" ? "মেসেজ দিন" : "Live Help"}
-              </span>
             </button>
 
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              className={`relative inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm ${tokens.primaryBtn}`}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition ${
+                tokens.isDark
+                  ? "bg-white text-black hover:bg-zinc-200"
+                  : "bg-[#050505] text-white hover:bg-zinc-800"
+              }`}
             >
               <ShoppingBag className="w-4 h-4" />
-              <span>{lang === "bn" ? "ব্যাগ" : "Bag"}</span>
-              {totalItems > 0 && (
-                <span className="px-1.5 py-0.5 text-[11px] rounded-full bg-[#1877F2] text-white">
-                  {totalItems}
-                </span>
-              )}
+              <span>
+                {totalItems > 0 ? `৳${cartSubtotal.toLocaleString()}` : "Bag"}
+              </span>
+              <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-[#1877F2] text-white">
+                {totalItems}
+              </span>
             </button>
 
             <LanguageMenu
               lang={lang}
               onChange={setLang}
-              dark={tokens.isDark || site.themes.home === "flash"}
+              dark={tokens.isDark}
             />
           </div>
         </div>
-      </header>
 
-      {/* Hero Section with Entrance Motion */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-10">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className={`p-6 sm:p-10 lg:p-14 overflow-hidden ${tokens.heroWrap}`}
+        {/* 3. Dedicated Retail Mega Category Navigation Bar */}
+        <div
+          className={`border-t ${
+            tokens.isDark
+              ? "border-white/10 bg-white/[0.02]"
+              : "border-zinc-100 bg-zinc-50/80"
+          }`}
         >
-          <div className="grid lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7 space-y-5">
-              <span className="font-cursive-accent text-2xl text-[#1877F2] block">
-                {lang === "bn" ? "প্রিমিয়াম সিগনেচার কালেকশন" : "Signature Atelier Collection"}
-              </span>
-              <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight leading-[1.1]">
-                {lang === "bn" ? (
-                  site.bannerTitle
-                ) : (
-                  <>
-                    {site.bannerTitleEn.split("Meets")[0]}
-                    {site.bannerTitleEn.includes("Meets") && (
-                      <span className="font-luxury-italic font-normal block text-4xl sm:text-6xl mt-1">
-                        Meets{site.bannerTitleEn.split("Meets")[1]}
-                      </span>
-                    )}
-                  </>
-                )}
-              </h1>
-              <p className="text-sm sm:text-base opacity-80 leading-relaxed max-w-xl">
-                {lang === "bn" ? site.bannerSubtitle : site.bannerSubtitleEn}
-              </p>
-              <div className="flex flex-wrap gap-3 pt-2">
-                <a
-                  href="#catalog"
-                  className={`px-6 py-3.5 text-sm inline-flex items-center gap-2 ${tokens.primaryBtn}`}
-                >
-                  <span>
-                    {lang === "bn" ? site.bannerCta : site.bannerCtaEn}
-                  </span>
-                </a>
-                <a
-                  href={`tel:${site.phone}`}
-                  className={`px-5 py-3.5 text-sm inline-flex items-center gap-2 ${tokens.secondaryBtn}`}
-                >
-                  <Phone className="w-4 h-4" />
-                  <span>{site.phone}</span>
-                </a>
-              </div>
-            </div>
-
-            <div className="lg:col-span-5">
-              <img
-                src={site.bannerImage}
-                alt={site.name}
-                className="w-full h-64 sm:h-80 object-cover rounded-3xl shadow-xl"
-              />
-            </div>
-          </div>
-        </motion.div>
-      </section>
-
-      {/* Category Filter + Product Grid */}
-      <section id="catalog" className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-          <h2 className="text-2xl sm:text-3xl font-extrabold">
-            {lang === "bn" ? "আমাদের পণ্য ও সেবাসমূহ" : "Our Collection"}
-          </h2>
-
-          <div className="flex flex-wrap gap-2">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs sm:text-sm font-semibold">
             <button
               type="button"
               onClick={() => setSelectedCat("all")}
-              className={`px-4 py-2 text-xs font-bold transition ${
-                selectedCat === "all" ? tokens.primaryBtn : tokens.secondaryBtn
+              className={`px-4 py-1.5 rounded-full shrink-0 transition ${
+                selectedCat === "all"
+                  ? "bg-[#050505] text-white font-bold"
+                  : "hover:bg-black/5 opacity-80"
               }`}
             >
-              {lang === "bn" ? "সবগুলো" : "All"}
+              All Collection ({site.products.length})
             </button>
             {site.categories.map((cat) => (
               <button
                 key={cat}
                 type="button"
-                onClick={() => setSelectedCat(cat)}
-                className={`px-4 py-2 text-xs font-bold transition ${
-                  selectedCat === cat ? tokens.primaryBtn : tokens.secondaryBtn
+                onClick={() => {
+                  setSelectedCat(cat);
+                  document
+                    .getElementById("catalog")
+                    ?.scrollIntoView({ behavior: "smooth" });
+                }}
+                className={`px-4 py-1.5 rounded-full shrink-0 transition ${
+                  selectedCat === cat
+                    ? "bg-[#050505] text-white font-bold"
+                    : "hover:bg-black/5 opacity-80"
                 }`}
               >
                 {cat}
@@ -322,131 +425,477 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
             ))}
           </div>
         </div>
+      </header>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {filteredProducts.map((prod, idx) => (
+      {/* 4. Full-Bleed Auto-Sliding Retail Campaign Hero Slider */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7">
+        <div className="relative rounded-[28px] sm:rounded-[34px] overflow-hidden h-[380px] sm:h-[470px] bg-zinc-950 text-white shadow-xl">
+          <AnimatePresence mode="wait">
             <motion.div
-              key={prod.id}
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: idx * 0.05 }}
-              className={`overflow-hidden flex flex-col justify-between ${tokens.cardWrap}`}
+              key={slideIdx}
+              initial={{ opacity: 0, scale: 1.04 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.65, ease: "easeOut" }}
+              className="absolute inset-0"
             >
-              <div>
-                <Link
-                  href={`/s/${site.slug}/p/${prod.slug}`}
-                  className="block relative overflow-hidden group"
+              <img
+                src={activeSlide.image}
+                alt={activeSlide.title}
+                className="w-full h-full object-cover opacity-60"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-transparent" />
+
+              <div className="absolute inset-0 flex items-center px-6 sm:px-14">
+                <motion.div
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.15, duration: 0.5 }}
+                  className="max-w-xl space-y-4"
                 >
-                  <img
-                    src={prod.images[0]}
-                    alt={prod.name}
-                    className="w-full h-60 object-cover group-hover:scale-105 transition duration-500"
-                  />
-                  {prod.badge && (
-                    <span
-                      className={`absolute top-3 left-3 text-[11px] font-bold px-3 py-1 ${tokens.badgeStyle}`}
+                  <div className="inline-flex items-center gap-2">
+                    <span className="px-3 py-1 rounded-full bg-[#1877F2] text-white text-[11px] font-bold tracking-wider">
+                      {activeSlide.offerBadge}
+                    </span>
+                    <span className="text-xs uppercase tracking-[0.2em] text-zinc-300 font-semibold">
+                      {activeSlide.tag}
+                    </span>
+                  </div>
+
+                  <h1 className="text-3xl sm:text-5xl font-extrabold leading-[1.12] tracking-tight">
+                    {activeSlide.title}
+                  </h1>
+
+                  <p className="text-xs sm:text-base text-zinc-200 line-clamp-2 leading-relaxed">
+                    {activeSlide.sub}
+                  </p>
+
+                  <div className="pt-2 flex flex-wrap gap-3">
+                    <a
+                      href="#catalog"
+                      className="px-7 py-3.5 rounded-full bg-white text-black font-bold text-xs sm:text-sm hover:bg-zinc-200 transition shadow-lg"
                     >
-                      {prod.badge}
-                    </span>
-                  )}
-                </Link>
-
-                <div className="p-5">
-                  <div className="text-[11px] uppercase tracking-wider opacity-60 font-bold">
-                    {prod.category}
+                      {activeSlide.cta} →
+                    </a>
+                    <a
+                      href={`tel:${site.phone}`}
+                      className="px-5 py-3.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-2 hover:bg-white/25 transition"
+                    >
+                      <Phone className="w-4 h-4" />
+                      <span>Order by Call</span>
+                    </a>
                   </div>
-                  <Link
-                    href={`/s/${site.slug}/p/${prod.slug}`}
-                    className="font-extrabold text-base sm:text-lg mt-1 block hover:underline line-clamp-2"
-                  >
-                    {lang === "bn" ? prod.name : prod.nameEn}
-                  </Link>
-
-                  <div className="mt-3 flex items-baseline gap-2">
-                    <span className="font-luxury-italic text-2xl font-bold">
-                      ৳{prod.price.toLocaleString()}
-                    </span>
-                    {prod.compareAtPrice && (
-                      <span className="text-xs line-through opacity-50">
-                        ৳{prod.compareAtPrice.toLocaleString()}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="px-5 pb-5 grid grid-cols-2 gap-2">
-                <Link
-                  href={`/s/${site.slug}/p/${prod.slug}`}
-                  className={`py-2.5 text-center text-xs ${tokens.secondaryBtn}`}
-                >
-                  {lang === "bn" ? "বিস্তারিত" : "Details"}
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => addToCart(prod, true)}
-                  className={`py-2.5 text-xs ${tokens.primaryBtn}`}
-                >
-                  {lang === "bn" ? "অর্ডার করুন" : "Buy Now"}
-                </button>
+                </motion.div>
               </div>
             </motion.div>
-          ))}
+          </AnimatePresence>
+
+          {/* Slider Arrows & Dots */}
+          <div className="absolute bottom-5 right-6 flex items-center gap-2 z-10">
+            <button
+              type="button"
+              onClick={() =>
+                setSlideIdx(
+                  (i) => (i - 1 + heroSlides.length) % heroSlides.length
+                )
+              }
+              className="w-9 h-9 rounded-full bg-black/50 backdrop-blur-md border border-white/20 flex items-center justify-center hover:bg-white hover:text-black transition"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setSlideIdx((i) => (i + 1) % heroSlides.length)}
+              className="w-9 h-9 rounded-full bg-black/50 backdrop-blur-md border border-white/20 flex items-center justify-center hover:bg-white hover:text-black transition"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="absolute bottom-6 left-6 sm:left-14 flex gap-2 z-10">
+            {heroSlides.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setSlideIdx(idx)}
+                className={`h-1.5 rounded-full transition-all ${
+                  slideIdx === idx ? "w-8 bg-white" : "w-2 bg-white/40"
+                }`}
+              />
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* About Us & Store Footer */}
-      <footer
-        className={`mt-16 border-t ${
-          tokens.isDark ? "border-white/10" : "border-black/10"
-        } py-12`}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid md:grid-cols-3 gap-8 text-sm">
+      {/* 5. Visual "Shop by Category" Image Row (Real E-Commerce Brand Experience!) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-6">
+        <div className="flex items-end justify-between mb-6">
           <div>
-            <div className="font-extrabold text-lg">
+            <span className="font-cursive-accent text-xl text-[#1877F2]">
+              Curated Departments
+            </span>
+            <h2 className="text-xl sm:text-2xl font-extrabold">
+              {lang === "bn"
+                ? "ক্যাটাগরি অনুযায়ী শপিং করুন (Shop by Category)"
+                : "Shop by Category"}
+            </h2>
+          </div>
+          {selectedCat !== "all" && (
+            <button
+              type="button"
+              onClick={() => setSelectedCat("all")}
+              className="text-xs font-bold text-[#1877F2] hover:underline"
+            >
+              সব ক্যাটাগরি দেখুন ✕
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+          {categoryShowcase.map((cat, idx) => {
+            const active = selectedCat === cat.name;
+            return (
+              <motion.button
+                key={cat.name}
+                type="button"
+                whileHover={{ y: -5 }}
+                transition={{ delay: idx * 0.04 }}
+                onClick={() => {
+                  setSelectedCat(cat.name);
+                  document
+                    .getElementById("catalog")
+                    ?.scrollIntoView({ behavior: "smooth" });
+                }}
+                className={`group relative rounded-2xl overflow-hidden h-36 text-left border-2 transition ${
+                  active
+                    ? "border-[#1877F2] ring-2 ring-[#1877F2]/30"
+                    : "border-transparent"
+                }`}
+              >
+                <img
+                  src={cat.image}
+                  alt={cat.name}
+                  className="w-full h-full object-cover group-hover:scale-110 transition duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent p-4 flex flex-col justify-end text-white">
+                  <div className="font-bold text-sm leading-tight">
+                    {cat.name}
+                  </div>
+                  <div className="text-[11px] text-zinc-300 mt-0.5">
+                    {cat.count} Items →
+                  </div>
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 6. Flash Deal Banner Strip */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+        <div className="rounded-2xl bg-gradient-to-r from-[#050505] via-zinc-900 to-[#050505] text-white px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="px-3 py-1 rounded-full bg-red-500 text-white text-xs font-extrabold animate-pulse">
+              ⚡ FLASH DEAL
+            </span>
+            <span className="font-bold text-sm sm:text-base">
+              আজকের স্পেশাল অফার! সব প্রোডাক্টে স্পেশাল ছাড় ও দ্রুত হোম ডেলিভারি
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-bold">
+            <Clock className="w-4 h-4 text-[#1877F2]" />
+            <span>Ends In:</span>
+            <span className="px-2 py-1 rounded bg-white text-black font-mono">
+              {String(hrs).padStart(2, "0")}h
+            </span>
+            <span>:</span>
+            <span className="px-2 py-1 rounded bg-white text-black font-mono">
+              {String(mins).padStart(2, "0")}m
+            </span>
+            <span>:</span>
+            <span className="px-2 py-1 rounded bg-white text-black font-mono">
+              {String(secs).padStart(2, "0")}s
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. Authentic Retail Product Grid */}
+      <section id="catalog" className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-7">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold">
+              {selectedCat === "all"
+                ? lang === "bn"
+                  ? "ট্রেন্ডিং ও বেস্টসেলার কালেকশন"
+                  : "Trending & Featured Arrivals"
+                : selectedCat}
+            </h2>
+            <p className="text-xs text-zinc-500 mt-0.5">
+              Showing {filteredProducts.length} authentic products
+            </p>
+          </div>
+
+          {/* Mobile Search */}
+          <div className="md:hidden w-full">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="পণ্য খুঁজুন..."
+              className="w-full px-4 py-2.5 rounded-full border border-zinc-300 text-sm bg-zinc-50 text-black"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          {filteredProducts.map((prod, idx) => {
+            const discountPct =
+              prod.compareAtPrice && prod.compareAtPrice > prod.price
+                ? Math.round(
+                    ((prod.compareAtPrice - prod.price) / prod.compareAtPrice) *
+                      100
+                  )
+                : null;
+            const wished = wishlist.includes(prod.id);
+
+            return (
+              <motion.div
+                key={prod.id}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: idx * 0.04 }}
+                className={`group rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col justify-between border transition-all ${
+                  tokens.isDark
+                    ? "bg-zinc-900 border-white/10 hover:border-white/30"
+                    : "bg-white border-zinc-200/90 hover:shadow-xl hover:-translate-y-1"
+                }`}
+              >
+                <div>
+                  <div className="relative overflow-hidden">
+                    <Link href={`/s/${site.slug}/p/${prod.slug}`}>
+                      <img
+                        src={prod.images[0]}
+                        alt={prod.name}
+                        className="w-full h-48 sm:h-64 object-cover group-hover:scale-105 transition duration-500"
+                      />
+                    </Link>
+
+                    {/* Discount & Specialty Badges */}
+                    <div className="absolute top-3 left-3 flex flex-col gap-1.5">
+                      {discountPct && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] sm:text-[11px] font-extrabold">
+                          -{discountPct}% OFF
+                        </span>
+                      )}
+                      {prod.badge && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-black/85 text-white text-[10px] font-bold">
+                          {prod.badge}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Wishlist Heart */}
+                    <button
+                      type="button"
+                      onClick={() => toggleWishlist(prod.id)}
+                      className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 text-zinc-800 flex items-center justify-center shadow hover:scale-110 transition"
+                    >
+                      <Heart
+                        className={`w-4 h-4 ${
+                          wished ? "fill-red-500 text-red-500" : ""
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="p-4 sm:p-5">
+                    <div className="flex items-center justify-between text-[11px] opacity-65 font-semibold">
+                      <span className="truncate">{prod.category}</span>
+                      <span className="inline-flex items-center gap-0.5 text-amber-500 font-bold">
+                        <Star className="w-3 h-3 fill-current" /> 4.9
+                      </span>
+                    </div>
+
+                    <Link
+                      href={`/s/${site.slug}/p/${prod.slug}`}
+                      className="font-bold text-sm sm:text-base mt-1.5 block hover:text-[#1877F2] transition line-clamp-2 min-h-[40px]"
+                    >
+                      {lang === "bn" ? prod.name : prod.nameEn}
+                    </Link>
+
+                    {/* Quick Variant Preview */}
+                    {prod.variants[0] && (
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {prod.variants[0].options.slice(0, 4).map((opt) => (
+                          <span
+                            key={opt}
+                            className={`text-[10px] px-2 py-0.5 rounded border ${
+                              tokens.isDark
+                                ? "border-white/15 text-zinc-300"
+                                : "border-zinc-200 text-zinc-600"
+                            }`}
+                          >
+                            {opt}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="mt-3 flex items-baseline gap-2">
+                      <span className="font-luxury-italic text-xl sm:text-2xl font-bold">
+                        ৳{prod.price.toLocaleString()}
+                      </span>
+                      {prod.compareAtPrice && (
+                        <span className="text-xs line-through opacity-45">
+                          ৳{prod.compareAtPrice.toLocaleString()}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="px-4 sm:px-5 pb-4 sm:pb-5 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => addToCart(prod, false)}
+                    title="Add to Bag"
+                    className={`px-3 py-2.5 rounded-xl border text-xs font-bold transition ${
+                      tokens.isDark
+                        ? "border-white/20 hover:bg-white/10"
+                        : "border-zinc-300 hover:bg-zinc-100"
+                    }`}
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => addToCart(prod, true)}
+                    className={`flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${
+                      tokens.isDark
+                        ? "bg-white text-black hover:bg-zinc-200"
+                        : "bg-[#050505] text-white hover:bg-[#1877F2]"
+                    }`}
+                  >
+                    {lang === "bn" ? "অর্ডার করুন" : "Order Now"}
+                  </button>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 8. Retail Brand Trust & Delivery Strip */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+        <div
+          className={`grid sm:grid-cols-2 lg:grid-cols-4 gap-4 p-6 rounded-3xl border ${
+            tokens.isDark
+              ? "bg-zinc-900/70 border-white/10"
+              : "bg-zinc-50 border-zinc-200/80"
+          }`}
+        >
+          {[
+            {
+              icon: Truck,
+              title: "Express Home Delivery",
+              desc: "ঢাকায় ২৪ ঘণ্টা ও সারাদেশে ৪৮–৭২ ঘণ্টায় ডেলিভারি",
+            },
+            {
+              icon: ShieldCheck,
+              title: "100% Authentic Quality",
+              desc: "পণ্য হাতে পেয়ে দেখে টাকা পরিশোধের সুবিধা",
+            },
+            {
+              icon: RefreshCw,
+              title: "7-Day Easy Exchange",
+              desc: "সাইজ বা যেকোনো সমস্যায় দ্রুত পরিবর্তন সুবিধা",
+            },
+            {
+              icon: Phone,
+              title: "Dedicated Support",
+              desc: `সরাসরি কল বা হোয়াটসঅ্যাপ: ${site.phone}`,
+            },
+          ].map((item, i) => {
+            const Icon = item.icon;
+            return (
+              <div key={i} className="flex items-start gap-3.5">
+                <div className="w-10 h-10 rounded-2xl bg-[#050505] text-white flex items-center justify-center shrink-0">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="font-bold text-sm">{item.title}</div>
+                  <div className="text-xs opacity-70 mt-0.5">{item.desc}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 9. Full Multi-Column E-Commerce Brand Footer */}
+      <footer
+        className={`mt-8 border-t ${
+          tokens.isDark
+            ? "bg-[#050507] border-white/10 text-zinc-300"
+            : "bg-[#08080A] border-black text-zinc-300"
+        } py-14`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-8 text-sm">
+          <div className="space-y-3">
+            <div className="font-extrabold text-xl text-white">
               {lang === "bn" ? site.name : site.nameEn}
             </div>
-            <p className="mt-2 opacity-75 text-xs sm:text-sm leading-relaxed">
+            <p className="text-xs leading-relaxed text-zinc-400">
               {lang === "bn" ? site.aboutUs : site.aboutUsEn}
             </p>
           </div>
+
           <div>
-            <div className="font-extrabold mb-2">
-              {lang === "bn" ? "যোগাযোগ ও ঠিকানা" : "Contact Info"}
-            </div>
-            <p className="opacity-80 text-xs sm:text-sm">📞 {site.phone}</p>
-            <p className="opacity-80 text-xs sm:text-sm mt-1">✉️ {site.email}</p>
-            <p className="opacity-80 text-xs sm:text-sm mt-1">📍 {site.address}</p>
+            <div className="font-bold text-white mb-3">Shop Categories</div>
+            <ul className="space-y-2 text-xs text-zinc-400">
+              {site.categories.map((c) => (
+                <li key={c}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCat(c);
+                      window.scrollTo({ top: 500, behavior: "smooth" });
+                    }}
+                    className="hover:text-white transition"
+                  >
+                    {c}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
+
           <div>
-            <div className="font-extrabold mb-2">
-              {lang === "bn" ? "সোশ্যাল মিডিয়া ও লিংক" : "Quick Links"}
+            <div className="font-bold text-white mb-3">Customer Care</div>
+            <p className="text-xs text-zinc-400">📞 Hotline: {site.phone}</p>
+            <p className="text-xs text-zinc-400 mt-1.5">✉️ {site.email}</p>
+            <p className="text-xs text-zinc-400 mt-1.5">📍 {site.address}</p>
+          </div>
+
+          <div className="space-y-3">
+            <div className="font-bold text-white">
+              Delivery & Payment Partners
             </div>
-            <div className="flex flex-wrap gap-3 text-xs font-bold">
-              {site.socialLinks.facebook && (
-                <a
-                  href={site.socialLinks.facebook}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline"
+            <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+              {["Cash on Delivery", "bKash", "Nagad", "SSLCommerz"].map((p) => (
+                <span
+                  key={p}
+                  className="px-2.5 py-1 rounded-md bg-white/10 text-white"
                 >
-                  Facebook
-                </a>
-              )}
-              {site.socialLinks.instagram && (
-                <a
-                  href={site.socialLinks.instagram}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline"
-                >
-                  Instagram
-                </a>
-              )}
-              <Link href="/" className="text-[#1877F2] hover:underline">
-                Powered by Webgori
-              </Link>
+                  {p}
+                </span>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-1.5 text-[11px] text-zinc-400">
+              <span>🚚 Steadfast</span> • <span>Pathao</span> •{" "}
+              <span>RedX</span>
             </div>
           </div>
         </div>
@@ -459,8 +908,8 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
             <div className="flex items-center justify-between border-b border-black/10 pb-4">
               <h3 className="text-xl font-extrabold">
                 {lang === "bn"
-                  ? `আপনার অর্ডার ব্যাগ (${totalItems})`
-                  : `Your Bag (${totalItems})`}
+                  ? `আপনার শপিং ব্যাগ (${totalItems})`
+                  : `Shopping Bag (${totalItems})`}
               </h3>
               <button
                 type="button"
@@ -526,7 +975,7 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
         </div>
       )}
 
-      {/* Customer Chat Modal (Connected directly to Merchant Inbox + Zimi Auto-Reply) */}
+      {/* Customer Chat Modal */}
       {chatOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
           <div className="bg-white text-zinc-900 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl border border-black/10">

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   Check,
@@ -27,10 +27,60 @@ import { ZimiRobotMascot } from "@/components/ZimiRobotMascot";
 import { LanguageMenu } from "@/components/LanguageMenu";
 import { playWebgoriSound } from "@/lib/sound-engine";
 
+const ROTATING_HERO_PHRASES = [
+  {
+    enScript: "Dream E-Commerce",
+    enSerif: "Brand.",
+    bnSub: "প্রিমিয়াম অনলাইন শপ ও Fashion Store",
+  },
+  {
+    enScript: "High-Converting",
+    enSerif: "Sales Funnel.",
+    bnSub: "আনলিমিটেড AI Landing Page মুহূর্তেই",
+  },
+  {
+    enScript: "Digital Marketing",
+    enSerif: "Agency.",
+    bnSub: "সার্ভিস প্যাকেজ ও Client Booking সাইট",
+  },
+  {
+    enScript: "Modern Healthcare",
+    enSerif: "Clinic.",
+    bnSub: "ডেন্টিস্ট, চেম্বার ও Appointment সিস্টেম",
+  },
+  {
+    enScript: "Signature Creator",
+    enSerif: "Portfolio.",
+    bnSub: "পার্সোনাল ব্র্যান্ড ও Freelance Studio",
+  },
+];
+
+const HEADER_ROTATING_BADGES = [
+  "✨ Voice-এ বললেই তৈরি হয়ে যাবে আপনার Full Website!",
+  "🚀 Meta Pixel + Server-Side CAPI & GA4 Built-In",
+  "🛡️ Smart Fraud Shield — আসল ক্রেতার Zero OTP ঝামেলা",
+  "🎁 প্রথম ১ মাস সম্পূর্ণ Free Trial • 0% Commission",
+];
+
+const MARQUEE_ITEMS = [
+  "✦ Zimi 3D Voice AI Builder",
+  "✦ 8 Bespoke Page Themes",
+  "✦ Unlimited AI Landing Pages",
+  "✦ Meta Pixel + Conversions API (CAPI)",
+  "✦ Google GA4 & Server GTM",
+  "✦ TikTok Events API",
+  "✦ Steadfast • Pathao • RedX 1-Click",
+  "✦ Smart Courier Fraud Ratio Check",
+  "✦ 1-Click Thank You Page Upsell",
+  "✦ Messenger & WhatsApp AI Inbox",
+];
+
 export default function WebgoriLandingPage() {
   const router = useRouter();
-  // Primary theme = English ("en"), switchable anytime to Bangla ("bn") via 3-dot menu!
-  const [lang, setLang] = useState<Language>("en");
+  // Primary Default = Smart Bangla + English Mix ("bn")!
+  const [lang, setLang] = useState<Language>("bn");
+  const [phraseIdx, setPhraseIdx] = useState(0);
+  const [headerBadgeIdx, setHeaderBadgeIdx] = useState(0);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userSiteSlug, setUserSiteSlug] = useState<string | null>(null);
 
@@ -51,6 +101,20 @@ export default function WebgoriLandingPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [infoMsg, setInfoMsg] = useState("");
+
+  // Dynamic rotating hero & header text intervals
+  useEffect(() => {
+    const heroTimer = setInterval(() => {
+      setPhraseIdx((i) => (i + 1) % ROTATING_HERO_PHRASES.length);
+    }, 3100);
+    const badgeTimer = setInterval(() => {
+      setHeaderBadgeIdx((i) => (i + 1) % HEADER_ROTATING_BADGES.length);
+    }, 3600);
+    return () => {
+      clearInterval(heroTimer);
+      clearInterval(badgeTimer);
+    };
+  }, []);
 
   useEffect(() => {
     fetch("/api/auth")
@@ -76,7 +140,7 @@ export default function WebgoriLandingPage() {
         body: JSON.stringify({
           action: "register",
           name: ownerName || siteName || "Founder",
-          siteName: siteName || "Maison Royale",
+          siteName: siteName || "Royal Lifestyle BD",
           category,
           email,
           phone,
@@ -85,13 +149,13 @@ export default function WebgoriLandingPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.error || "Something went wrong.");
+        setErrorMsg(data.error || "কিছু একটা সমস্যা হয়েছে।");
       } else {
         playWebgoriSound("milestone_fanfare");
         router.push("/dashboard");
       }
     } catch {
-      setErrorMsg("Unable to reach server. Please try again.");
+      setErrorMsg("Server-এ সংযোগ দেওয়া যায়নি। আবার চেষ্টা করুন।");
     } finally {
       setLoading(false);
     }
@@ -109,13 +173,13 @@ export default function WebgoriLandingPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.error || "Login failed.");
+        setErrorMsg(data.error || "Login ব্যর্থ হয়েছে।");
       } else {
         playWebgoriSound("zimi_pulse");
         router.push("/dashboard");
       }
     } catch {
-      setErrorMsg("Login error occurred.");
+      setErrorMsg("Login করার সময় সমস্যা হয়েছে।");
     } finally {
       setLoading(false);
     }
@@ -134,15 +198,13 @@ export default function WebgoriLandingPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.error || "Email not found.");
+        setErrorMsg(data.error || "ইমেইল পাওয়া যায়নি।");
       } else {
         if (data.resetTokenPreview) {
           setResetToken(data.resetTokenPreview);
         }
         setInfoMsg(
-          lang === "bn"
-            ? "আপনার ইমেইলে রিসেট টোকেন পাঠানো হয়েছে! নিচে নতুন পাসওয়ার্ড দিন।"
-            : "Reset code sent to your email! Enter your new password below."
+          "আপনার Email-এ Reset Code পাঠানো হয়েছে! নিচে নতুন Password দিন।"
         );
         setAuthMode("reset");
       }
@@ -168,7 +230,7 @@ export default function WebgoriLandingPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.error || "Reset failed.");
+        setErrorMsg(data.error || "Reset ব্যর্থ হয়েছে।");
       } else {
         setInfoMsg(data.message);
         setPassword(newPassword);
@@ -179,79 +241,104 @@ export default function WebgoriLandingPage() {
     }
   };
 
+  const currentHero = ROTATING_HERO_PHRASES[phraseIdx];
+
   return (
     <div className="min-h-screen bg-[#F7F8FA] text-[#050505] subtle-grid relative">
-      {/* Top Sticky Glassy White Header */}
+      {/* Top Animated Dynamic Announcement Bar */}
+      <div className="bg-[#050505] text-white h-9 flex items-center justify-center px-4 overflow-hidden border-b border-white/10">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={headerBadgeIdx}
+            initial={{ opacity: 0, y: 12, filter: "blur(4px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: -12, filter: "blur(4px)" }}
+            transition={{ duration: 0.45, ease: "easeOut" }}
+            className="text-xs font-medium tracking-wide text-center"
+          >
+            {HEADER_ROTATING_BADGES[headerBadgeIdx]}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      {/* Top Sticky Glassy White Header with Animated Sub-Tagline */}
       <header className="sticky top-0 z-40 glass-white border-b border-black/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-2xl bg-[#050505] text-white flex items-center justify-center font-extrabold text-lg shadow-md group-hover:scale-105 transition">
+            <motion.div
+              whileHover={{ rotate: -6, scale: 1.08 }}
+              className="w-10 h-10 rounded-2xl bg-[#050505] text-white flex items-center justify-center font-extrabold text-lg shadow-md"
+            >
               W
-            </div>
+            </motion.div>
             <div>
               <div className="flex items-baseline gap-1.5">
                 <span className="font-extrabold text-xl tracking-tight leading-none">
                   Webgori
                 </span>
-                <span className="font-cursive-accent text-base text-[#1877F2]">
+                <span className="font-cursive-accent text-lg text-[#1877F2]">
                   Studio
                 </span>
               </div>
-              <span className="text-[10px] uppercase tracking-[0.18em] text-zinc-400 font-semibold block mt-0.5">
-                {lang === "bn" ? "ওয়েবগড়ি ইকোসিস্টেম" : "AI Commerce Architecture"}
+              <span className="text-[10px] uppercase tracking-[0.16em] text-zinc-500 font-semibold block mt-0.5">
+                {lang === "bn" ? "ওয়েবগড়ি • AI Ecosystem" : "AI Commerce Architecture"}
               </span>
             </div>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-zinc-600">
-            <a href="#live-demos" className="hover:text-black transition">
-              {lang === "bn" ? "লাইভ ডেমো সাইট" : "Live Demos"}
+          <nav className="hidden lg:flex items-center gap-7 text-sm font-semibold text-zinc-700">
+            <a href="#live-demos" className="hover:text-[#1877F2] transition">
+              {lang === "bn" ? "Live ডেমো স্টোর" : "Live Demos"}
             </a>
-            <a href="#categories" className="hover:text-black transition">
+            <a href="#categories" className="hover:text-[#1877F2] transition">
               {lang === "bn" ? "ক্যাটাগরি" : "Categories"}
             </a>
-            <a href="#themes" className="hover:text-black transition">
-              {lang === "bn" ? "৮টি থিম" : "8 Themes"}
+            <a href="#themes" className="hover:text-[#1877F2] transition">
+              {lang === "bn" ? "৮টি Pro Theme" : "8 Themes"}
             </a>
-            <a href="#zimi-ai" className="hover:text-black transition">
-              {lang === "bn" ? "জিমি AI" : "Zimi 3D AI"}
+            <a href="#zimi-ai" className="hover:text-[#1877F2] transition">
+              {lang === "bn" ? "জিমি 3D AI" : "Zimi 3D AI"}
             </a>
-            <a href="#pricing" className="hover:text-black transition">
+            <a href="#pricing" className="hover:text-[#1877F2] transition">
               {lang === "bn" ? "প্রাইসিং" : "Pricing"}
             </a>
           </nav>
 
           {/* Prominent High-Visibility Top Action Buttons + 3-Dot Language Menu */}
           <div className="flex items-center gap-2 sm:gap-2.5">
-            <a
+            <motion.a
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.97 }}
               href="/download/webgori-studio.apk"
               download="Webgori-Studio-v1.0.apk"
-              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full bg-white border border-black/15 text-xs sm:text-sm font-semibold text-[#050505] hover:bg-zinc-100 shadow-sm transition"
+              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full bg-white border border-black/15 text-xs sm:text-sm font-bold text-[#050505] hover:bg-zinc-100 shadow-sm transition"
             >
               <Download className="w-3.5 h-3.5 text-[#1877F2]" />
               <span>Download APK</span>
-            </a>
+            </motion.a>
 
             {isLoggedIn ? (
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#050505] text-white text-xs sm:text-sm font-semibold hover:bg-zinc-800 shadow-lg transition"
+                className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#050505] text-white text-xs sm:text-sm font-bold hover:bg-zinc-800 shadow-lg transition"
               >
-                <span>{lang === "bn" ? "স্টুডিওতে যান" : "Open Studio"}</span>
+                <span>{lang === "bn" ? "Studio-তে যান" : "Open Studio"}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             ) : (
-              <button
+              <motion.button
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.97 }}
                 type="button"
                 onClick={() => {
                   setAuthMode("login");
                   setShowAuthModal(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#050505] text-white text-xs sm:text-sm font-semibold hover:bg-zinc-800 shadow-lg transition"
+                className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#050505] text-white text-xs sm:text-sm font-bold hover:bg-zinc-800 shadow-lg transition"
               >
-                <span>{lang === "bn" ? "স্টুডিওতে যান" : "Open Studio"}</span>
+                <span>{lang === "bn" ? "Studio-তে যান" : "Open Studio"}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              </motion.button>
             )}
 
             <LanguageMenu lang={lang} onChange={setLang} />
@@ -259,147 +346,188 @@ export default function WebgoriLandingPage() {
         </div>
       </header>
 
-      {/* Hero Section — $1M Editorial + Calligraphic Luxury Craftsmanship */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-16">
+      {/* Hero Section — Kinetic Morphing Bangla+English Luxury Typography */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-14">
         <div className="grid lg:grid-cols-12 gap-12 lg:gap-14 items-center">
           <motion.div
-            initial={{ opacity: 0, y: 22 }}
+            initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="lg:col-span-7 space-y-7"
+            transition={{ duration: 0.65, ease: "easeOut" }}
+            className="lg:col-span-7 space-y-6"
           >
-            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full glass-white text-xs font-semibold tracking-wide">
-              <span className="w-2 h-2 rounded-full bg-[#1877F2] animate-pulse" />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.1 }}
+              className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full glass-white text-xs sm:text-sm font-semibold"
+            >
+              <span className="w-2.5 h-2.5 rounded-full bg-[#1877F2] animate-ping absolute" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#1877F2] relative" />
               <span>
                 {lang === "bn"
-                  ? "১ মাসের ফ্রি ট্রায়াল • ০% অর্ডার কমিশন • ভয়েস AI বিল্ডার"
-                  : "30-Day Free Trial  •  0% Commission  •  Voice AI Ecosystem"}
+                  ? "১ মাস Free Trial • 0% Commission • ভয়েস দিলেই রেডি Website"
+                  : "30-Day Free Trial • 0% Commission • Voice AI Website Ecosystem"}
               </span>
+            </motion.div>
+
+            {/* Dynamic Animated Hero Headline (Never sits static!) */}
+            <div className="space-y-2">
+              <h1 className="text-3xl sm:text-5xl lg:text-[56px] font-bold tracking-tight leading-[1.16] text-[#050505]">
+                {lang === "bn" ? (
+                  <>
+                    মাত্র কয়েক সেকেন্ডেই{" "}
+                    <span className="font-luxury-italic font-semibold">
+                      Launch
+                    </span>{" "}
+                    করুন আপনার
+                  </>
+                ) : (
+                  <>Architect & Launch Your Next</>
+                )}
+              </h1>
+
+              {/* Rotating Animated English Calligraphic + Bangla Sub-pill */}
+              <div className="min-h-[108px] sm:min-h-[126px] flex flex-col justify-center">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={phraseIdx}
+                    initial={{ opacity: 0, y: 26, filter: "blur(8px)" }}
+                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                    exit={{ opacity: 0, y: -24, filter: "blur(8px)" }}
+                    transition={{
+                      duration: 0.52,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  >
+                    <div className="text-4xl sm:text-6xl lg:text-[68px] leading-[1.06] tracking-tight">
+                      <span className="font-cursive-accent text-[#1877F2] mr-3">
+                        {currentHero.enScript}
+                      </span>
+                      <span className="font-luxury-italic font-semibold text-[#050505]">
+                        {currentHero.enSerif}
+                      </span>
+                    </div>
+                    {lang === "bn" && (
+                      <div className="mt-2 inline-flex items-center gap-2 text-sm sm:text-base font-bangla-editorial text-zinc-700 bg-white/80 border border-black/10 px-3.5 py-1 rounded-full shadow-sm">
+                        <Sparkles className="w-3.5 h-3.5 text-[#1877F2]" />
+                        <span>{currentHero.bnSub}</span>
+                      </div>
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
             </div>
 
-            <h1 className="text-4xl sm:text-6xl lg:text-[68px] font-bold tracking-[-0.03em] leading-[1.06] text-[#050505]">
-              {lang === "bn" ? (
-                <>
-                  কয়েক সেকেন্ডেই গড়ে তুলুন{" "}
-                  <span className="font-bangla-cursive font-normal text-5xl sm:text-6xl lg:text-[72px] text-[#050505] block mt-1">
-                    আপনার স্বপ্নের{" "}
-                    <span className="text-[#1877F2]">প্রিমিয়াম</span> ওয়েবসাইট
-                  </span>
-                </>
-              ) : (
-                <>
-                  Architect Your{" "}
-                  <span className="font-luxury-italic font-semibold text-5xl sm:text-7xl lg:text-[78px] tracking-tight block mt-0.5">
-                    Signature{" "}
-                    <span className="font-cursive-accent font-normal text-[#1877F2]">
-                      Digital
-                    </span>{" "}
-                    Empire.
-                  </span>
-                </>
-              )}
-            </h1>
-
-            <p className="text-base sm:text-lg text-zinc-600 leading-relaxed max-w-xl font-normal">
+            <p className="text-base sm:text-lg text-zinc-600 leading-relaxed max-w-2xl">
               {lang === "bn"
-                ? "ই-কমার্স, এজেন্সি, ডেন্টিস্ট ক্লিনিক বা পোর্টফোলিও—১ ক্লিকে তৈরি করুন বিশ্বমানের ওয়েবসাইট। সাথে থাকছে আমাদের 3D রোবট এআই ‘জিমি’, ৮টি স্বতন্ত্র থিম, আনলিমিটেড ল্যান্ডিং পেজ, সার্ভার-সাইড CAPI ট্র্যাকিং এবং স্মার্ট ফেক-অর্ডার গার্ড।"
-                : "Launch bespoke E-Commerce stores, Agencies, Clinics, or Portfolios in seconds. Engineered with Zimi 3D Voice AI, 8 distinct architectural themes, unlimited high-converting landing pages, server-side Meta CAPI & GA4, and frictionless fraud defense."}
+                ? "E-Commerce Brand, Digital Agency, ডেন্টিস্ট ক্লিনিক বা Portfolio—যেকোনো ক্যাটাগরির প্রিমিয়াম ওয়েবসাইট খুলুন ১ ক্লিকে। সাথে থাকছে আমাদের 3D কালো রোবট ‘জিমি AI’, ৮টি স্বতন্ত্র Page Theme, Unlimited Landing Page, ডিপ Server-Side CAPI Tracking এবং Smart Fake-Order Guard!"
+                : "Launch bespoke E-Commerce brands, Agencies, Clinics, or Portfolios in one click. Powered by Zimi 3D Voice AI, 8 architectural themes, unlimited funnels, server-side Meta CAPI & GA4, and zero-delay fraud defense."}
             </p>
 
-            {/* Dual Luxury CTAs */}
+            {/* Dual Animated Hero CTAs */}
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
-              <a
+              <motion.a
+                whileHover={{ scale: 1.03, y: -2 }}
+                whileTap={{ scale: 0.98 }}
                 href="#instant-create"
-                className="inline-flex items-center gap-2.5 px-7 py-4 rounded-full bg-[#050505] text-white font-semibold text-sm sm:text-base shadow-obsidian hover:bg-zinc-900 hover:-translate-y-0.5 transition-all"
+                className="inline-flex items-center gap-2.5 px-7 py-4 rounded-full bg-[#050505] text-white font-bold text-sm sm:text-base shadow-obsidian hover:bg-zinc-900 transition-all"
               >
                 <Sparkles className="w-4 h-4 text-[#1877F2]" />
                 <span>
                   {lang === "bn"
-                    ? "ফ্রিতে ওয়েবসাইট তৈরি করুন"
+                    ? "ফ্রিতে Website তৈরি করুন"
                     : "Start Building Free"}
                 </span>
                 <ArrowRight className="w-4 h-4" />
-              </a>
+              </motion.a>
 
-              <Link
-                href="/s/obsidian-bd"
-                className="inline-flex items-center gap-2 px-6 py-4 rounded-full glass-white font-semibold text-sm sm:text-base text-[#050505] hover:bg-white transition-all"
-              >
-                <span>
-                  {lang === "bn"
-                    ? "লাইভ ডেমো ওয়েবসাইট দেখুন"
-                    : "Explore Live Demo Store"}
-                </span>
-                <ExternalLink className="w-4 h-4 text-[#1877F2]" />
-              </Link>
+              <motion.div whileHover={{ scale: 1.03, y: -2 }}>
+                <Link
+                  href="/s/obsidian-bd"
+                  className="inline-flex items-center gap-2 px-6 py-4 rounded-full glass-white font-bold text-sm sm:text-base text-[#050505] hover:bg-white transition-all"
+                >
+                  <span>
+                    {lang === "bn"
+                      ? "ক্লায়েন্ট Demo Store দেখুন"
+                      : "Explore Demo Brand Store"}
+                  </span>
+                  <ExternalLink className="w-4 h-4 text-[#1877F2]" />
+                </Link>
+              </motion.div>
 
               {userSiteSlug && (
                 <Link
                   href={`/s/${userSiteSlug}`}
-                  className="inline-flex items-center gap-1.5 px-4 py-3 rounded-full text-sm font-semibold text-[#1877F2] hover:bg-[#1877F2]/5 transition"
+                  className="inline-flex items-center gap-1.5 px-4 py-3 rounded-full text-sm font-bold text-[#1877F2] hover:bg-[#1877F2]/5 transition"
                 >
-                  <span>Visit Your Site</span>
+                  <span>আপনার Live Site দেখুন</span>
                   <ExternalLink className="w-4 h-4" />
                 </Link>
               )}
             </div>
 
-            {/* Refined Executive Metrics */}
-            <div className="grid grid-cols-3 gap-4 pt-3 max-w-xl">
-              <div className="glass-white rounded-3xl p-4">
-                <div className="font-luxury-italic text-3xl font-bold text-[#050505]">
-                  8+ Themes
-                </div>
-                <div className="text-xs text-zinc-500 mt-0.5">
-                  {lang === "bn"
-                    ? "হোম, প্রোডাক্ট ও থ্যাংক ইউ পেজ"
-                    : "Per-Page Independent UI"}
-                </div>
-              </div>
-              <div className="glass-white rounded-3xl p-4">
-                <div className="font-luxury-italic text-3xl font-bold text-[#050505]">
-                  100% CAPI
-                </div>
-                <div className="text-xs text-zinc-500 mt-0.5">
-                  {lang === "bn"
-                    ? "ব্রাউজার + সার্ভার ট্র্যাকিং"
-                    : "Deduplicated Ad Telemetry"}
-                </div>
-              </div>
-              <div className="glass-white rounded-3xl p-4">
-                <div className="font-luxury-italic text-3xl font-bold text-[#050505]">
-                  30 Days
-                </div>
-                <div className="text-xs text-zinc-500 mt-0.5">
-                  {lang === "bn"
-                    ? "প্রথম মাস সম্পূর্ণ ফ্রি"
-                    : "Complimentary Trial"}
-                </div>
-              </div>
+            {/* Executive Metrics */}
+            <div className="grid grid-cols-3 gap-3.5 pt-3 max-w-xl">
+              {[
+                {
+                  top: "8+ Themes",
+                  sub:
+                    lang === "bn"
+                      ? "আলাদা Home ও Product লুক"
+                      : "Independent Page UI",
+                },
+                {
+                  top: "Server CAPI",
+                  sub:
+                    lang === "bn"
+                      ? "Meta • GA4 • TikTok ডেটা"
+                      : "100% Deduplicated",
+                },
+                {
+                  top: "৳০ First Month",
+                  sub:
+                    lang === "bn"
+                      ? "১ মাস সম্পূর্ণ Free Trial"
+                      : "30-Day Free Access",
+                },
+              ].map((m, idx) => (
+                <motion.div
+                  key={idx}
+                  whileHover={{ y: -4 }}
+                  className="glass-white rounded-3xl p-4"
+                >
+                  <div className="font-luxury-italic text-2xl sm:text-3xl font-bold text-[#050505]">
+                    {m.top}
+                  </div>
+                  <div className="text-xs text-zinc-600 font-medium mt-0.5">
+                    {m.sub}
+                  </div>
+                </motion.div>
+              ))}
             </div>
           </motion.div>
 
           {/* Right Instant Creation Studio Card */}
           <motion.div
             id="instant-create"
-            initial={{ opacity: 0, y: 26 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
+            initial={{ opacity: 0, y: 30, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.65, delay: 0.12 }}
             className="lg:col-span-5"
           >
             <div className="glass-white-strong rounded-[34px] p-6 sm:p-8 border border-black/10 relative overflow-hidden">
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <span className="font-cursive-accent text-lg text-[#1877F2] block">
-                    {lang === "bn" ? "তাৎক্ষণিক স্টুডিও" : "Bespoke Launchpad"}
+                  <span className="font-cursive-accent text-xl text-[#1877F2] block">
+                    Instant Studio Launch
                   </span>
-                  <h2 className="text-2xl font-bold tracking-tight text-[#050505]">
+                  <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#050505]">
                     {lang === "bn"
-                      ? "এখনই আপনার ওয়েবসাইট খুলুন"
+                      ? "এখনই আপনার Website খুলুন"
                       : "Create Your Website"}
                   </h2>
                 </div>
-                <ZimiRobotMascot size="sm" />
+                <ZimiRobotMascot size="sm" listening />
               </div>
 
               {errorMsg && (
@@ -410,9 +538,9 @@ export default function WebgoriLandingPage() {
 
               <form onSubmit={handleCreateSite} className="space-y-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-600 mb-1">
+                  <label className="block text-xs font-bold text-zinc-700 mb-1">
                     {lang === "bn"
-                      ? "প্রতিষ্ঠান বা ওয়েবসাইটের নাম *"
+                      ? "আপনার Brand বা Website-এর নাম *"
                       : "Brand or Website Name *"}
                   </label>
                   <input
@@ -422,7 +550,7 @@ export default function WebgoriLandingPage() {
                     onChange={(e) => setSiteName(e.target.value)}
                     placeholder={
                       lang === "bn"
-                        ? "যেমন: রয়্যাল ফ্যাশন বিডি"
+                        ? "যেমন: Aura Fashion BD"
                         : "e.g. Maison Aurelia"
                     }
                     className="w-full px-4 py-3 rounded-2xl bg-white border border-black/12 text-sm font-medium focus:outline-none focus:border-[#050505]"
@@ -430,19 +558,23 @@ export default function WebgoriLandingPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-600 mb-1">
-                    {lang === "bn" ? "ব্যবসার ক্যাটাগরি *" : "Business Category *"}
+                  <label className="block text-xs font-bold text-zinc-700 mb-1">
+                    {lang === "bn"
+                      ? "Website Category সিলেক্ট করুন *"
+                      : "Business Category *"}
                   </label>
                   <select
                     value={category}
                     onChange={(e) =>
                       setCategory(e.target.value as BusinessCategory)
                     }
-                    className="w-full px-4 py-3 rounded-2xl bg-white border border-black/12 text-sm font-medium focus:outline-none focus:border-[#050505]"
+                    className="w-full px-4 py-3 rounded-2xl bg-white border border-black/12 text-sm font-semibold focus:outline-none focus:border-[#050505]"
                   >
                     {CATEGORY_OPTIONS.map((cat) => (
                       <option key={cat.id} value={cat.id}>
-                        {lang === "bn" ? cat.nameBn : cat.nameEn}
+                        {lang === "bn"
+                          ? `${cat.nameBn} (${cat.nameEn})`
+                          : cat.nameEn}
                       </option>
                     ))}
                   </select>
@@ -450,8 +582,8 @@ export default function WebgoriLandingPage() {
 
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-600 mb-1">
-                      {lang === "bn" ? "ইমেইল অ্যাড্রেস *" : "Email Address *"}
+                    <label className="block text-xs font-bold text-zinc-700 mb-1">
+                      {lang === "bn" ? "Email অ্যাড্রেস *" : "Email Address *"}
                     </label>
                     <input
                       type="email"
@@ -463,8 +595,8 @@ export default function WebgoriLandingPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-600 mb-1">
-                      {lang === "bn" ? "মোবাইল নাম্বার *" : "Phone Number *"}
+                    <label className="block text-xs font-bold text-zinc-700 mb-1">
+                      {lang === "bn" ? "Phone নাম্বার *" : "Phone Number *"}
                     </label>
                     <input
                       type="tel"
@@ -478,10 +610,10 @@ export default function WebgoriLandingPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-600 mb-1">
+                  <label className="block text-xs font-bold text-zinc-700 mb-1">
                     {lang === "bn"
-                      ? "নিরাপদ পাসওয়ার্ড *"
-                      : "Account Password (min 6 chars) *"}
+                      ? "নিরাপদ Password (কমপক্ষে ৬ অক্ষর) *"
+                      : "Secure Password *"}
                   </label>
                   <input
                     type="password"
@@ -494,28 +626,28 @@ export default function WebgoriLandingPage() {
                   />
                 </div>
 
-                <button
+                <motion.button
+                  whileHover={{ scale: 1.015 }}
+                  whileTap={{ scale: 0.985 }}
                   type="submit"
                   disabled={loading}
-                  className="w-full py-4 rounded-2xl bg-[#050505] text-white font-semibold text-sm sm:text-base hover:bg-zinc-800 transition flex items-center justify-center gap-2 shadow-lg disabled:opacity-60"
+                  className="w-full py-4 rounded-2xl bg-[#050505] text-white font-bold text-sm sm:text-base hover:bg-zinc-800 transition flex items-center justify-center gap-2 shadow-lg disabled:opacity-60"
                 >
                   <span>
                     {loading
-                      ? lang === "bn"
-                        ? "আপনার ওয়েবসাইট তৈরি হচ্ছে..."
-                        : "Architecting Your Website..."
+                      ? "আপনার Website তৈরি হচ্ছে..."
                       : lang === "bn"
-                      ? "ওয়েবসাইট তৈরি করুন (১ মাস ফ্রি)"
+                      ? "Create Website (১ মাস Free Trial)"
                       : "Launch My Website (30 Days Free)"}
                   </span>
                   <ArrowRight className="w-4 h-4" />
-                </button>
+                </motion.button>
               </form>
 
-              <div className="mt-5 pt-4 border-t border-black/10 flex items-center justify-between text-xs text-zinc-500">
+              <div className="mt-5 pt-4 border-t border-black/10 flex items-center justify-between text-xs text-zinc-600">
                 <span>
                   {lang === "bn"
-                    ? "আগে থেকেই একাউন্ট আছে?"
+                    ? "আগে থেকেই Account আছে?"
                     : "Already own a workspace?"}
                 </span>
                 <button
@@ -524,9 +656,9 @@ export default function WebgoriLandingPage() {
                     setAuthMode("login");
                     setShowAuthModal(true);
                   }}
-                  className="font-semibold text-[#050505] hover:text-[#1877F2] transition"
+                  className="font-bold text-[#1877F2] hover:underline"
                 >
-                  {lang === "bn" ? "লগইন করুন →" : "Sign In to Studio →"}
+                  {lang === "bn" ? "Login করুন →" : "Sign In →"}
                 </button>
               </div>
             </div>
@@ -534,69 +666,86 @@ export default function WebgoriLandingPage() {
         </div>
       </section>
 
-      {/* Flagship Live Demo Website & Demo Landing Page Showcase */}
-      <section id="live-demos" className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-        <div className="glass-obsidian rounded-[38px] p-7 sm:p-12 text-white">
+      {/* Infinite Smooth Luxury Feature Marquee */}
+      <div className="border-y border-black/10 bg-white/80 backdrop-blur-md py-3.5 overflow-hidden">
+        <div className="animate-marquee flex items-center gap-8 text-xs sm:text-sm font-bold text-zinc-800">
+          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, i) => (
+            <span key={i} className="whitespace-nowrap">
+              {item}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Flagship Live Client Demo E-Commerce Website & Demo Landing Page Showcase */}
+      <section id="live-demos" className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="glass-obsidian rounded-[38px] p-7 sm:p-12 text-white"
+        >
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
             <div>
-              <span className="font-cursive-accent text-xl text-[#1877F2]">
-                Live Crafted Showcases
+              <span className="font-cursive-accent text-2xl text-[#1877F2]">
+                Live Client Brand Showcases
               </span>
               <h2 className="text-2xl sm:text-4xl font-bold tracking-tight mt-1">
                 {lang === "bn"
-                  ? "আমাদের প্ল্যাটফর্মে তৈরি লাইভ ডেমো ওয়েবসাইট ও ল্যান্ডিং পেজ দেখুন"
-                  : "Experience What Webgori Builds Out of the Box"}
+                  ? "ক্লায়েন্টদের জন্য তৈরি হওয়া আসল E-Commerce Store ও Landing Page দেখুন"
+                  : "Experience Authentic Client Storefronts & Sales Funnels"}
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-zinc-400 max-w-md">
               {lang === "bn"
-                ? "নিচের বাটনে ক্লিক করে সরাসরি আমাদের তৈরি করা সম্পূর্ণ ই-কমার্স স্টোর এবং হাই-কনভার্টিং ল্যান্ডিং পেজ ঘুরে দেখুন।"
-                : "Inspect a live multi-page luxury store, dedicated sales funnel landing page, and 1-click post-purchase upsell flow."}
+                ? "আমাদের মেন সাইট থেকে সম্পূর্ণ আলাদা—স্লাইডিং ব্যানার, ছবিসহ Category Bar, Search, Flash Deal ও ৮টি প্রোডাক্টসহ আসল ব্র্যান্ড শপ!"
+                : "Complete retail brand experience with auto-sliding hero banners, visual category circles, live search, flash deals & 1-click upsells."}
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-5">
             <Link
               href="/s/obsidian-bd"
-              className="group rounded-3xl bg-white/[0.06] border border-white/12 p-6 hover:bg-white/[0.11] transition flex flex-col justify-between"
+              className="group rounded-3xl bg-white/[0.06] border border-white/12 p-6 hover:bg-white/[0.12] hover:-translate-y-1 transition-all flex flex-col justify-between"
             >
               <div>
                 <img
                   src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=900&q=85"
                   alt="Obsidian Maison Demo Store"
-                  className="w-full h-44 object-cover rounded-2xl mb-5 group-hover:scale-[1.02] transition"
+                  className="w-full h-44 object-cover rounded-2xl mb-5 group-hover:scale-[1.03] transition duration-500"
                 />
                 <span className="text-[11px] uppercase tracking-widest text-[#1877F2] font-bold">
-                  Full Demo Storefront
+                  Full E-Commerce Brand Store
                 </span>
-                <h3 className="text-xl font-bold mt-1 flex items-baseline gap-2">
-                  <span>Obsidian</span>
+                <h3 className="text-xl font-bold mt-1">
+                  Obsidian{" "}
                   <span className="font-luxury-italic text-2xl font-normal">
                     Maison
-                  </span>
+                  </span>{" "}
+                  BD
                 </h3>
-                <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
-                  Complete luxury storefront with Glassy UI, slide-over bag, smart fraud shield & live AI support chat.
+                <p className="text-xs text-zinc-300 mt-1.5 leading-relaxed">
+                  স্লাইডিং অফার ব্যানার, ৫টি ছবিসহ Category, Product Search, Flash Timer এবং ৮টি প্রিমিয়াম কালেকশন।
                 </p>
               </div>
-              <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-white group-hover:text-[#1877F2]">
-                <span>Open Live Demo Website</span>
+              <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-[#1877F2]">
+                <span>লাইভ Demo E-Commerce সাইট দেখুন</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </div>
             </Link>
 
             <Link
               href="/s/obsidian-bd/lp/sapphire-chronograph"
-              className="group rounded-3xl bg-white/[0.06] border border-white/12 p-6 hover:bg-white/[0.11] transition flex flex-col justify-between"
+              className="group rounded-3xl bg-white/[0.06] border border-white/12 p-6 hover:bg-white/[0.12] hover:-translate-y-1 transition-all flex flex-col justify-between"
             >
               <div>
                 <img
                   src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=85"
                   alt="Sapphire Chronograph Landing Page"
-                  className="w-full h-44 object-cover rounded-2xl mb-5 group-hover:scale-[1.02] transition"
+                  className="w-full h-44 object-cover rounded-2xl mb-5 group-hover:scale-[1.03] transition duration-500"
                 />
                 <span className="text-[11px] uppercase tracking-widest text-[#1877F2] font-bold">
-                  High-Converting Funnel
+                  High-Converting Sales Funnel
                 </span>
                 <h3 className="text-xl font-bold mt-1">
                   Sapphire{" "}
@@ -605,58 +754,62 @@ export default function WebgoriLandingPage() {
                   </span>{" "}
                   LP
                 </h3>
-                <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
-                  Dedicated 1-page sales funnel with urgency countdown, collector reviews & direct 1-step COD checkout.
+                <p className="text-xs text-zinc-300 mt-1.5 leading-relaxed">
+                  সিঙ্গেল প্রোডাক্ট সেলস ফানেল—উপরে কাউন্টডাউন টাইমার, রিভিউ এবং নিচে সরাসরি ১-ধাপে COD অর্ডার ফর্ম!
                 </p>
               </div>
-              <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-white group-hover:text-[#1877F2]">
-                <span>Open Live Demo Landing Page</span>
+              <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-[#1877F2]">
+                <span>লাইভ Demo Landing Page দেখুন</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </div>
             </Link>
 
             <Link
               href="/s/obsidian-bd/p/obsidian-royal-panjabi"
-              className="group rounded-3xl bg-white/[0.06] border border-white/12 p-6 hover:bg-white/[0.11] transition flex flex-col justify-between"
+              className="group rounded-3xl bg-white/[0.06] border border-white/12 p-6 hover:bg-white/[0.12] hover:-translate-y-1 transition-all flex flex-col justify-between"
             >
               <div>
                 <img
                   src="https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=900&q=85"
                   alt="Product & Upsell Flow"
-                  className="w-full h-44 object-cover rounded-2xl mb-5 group-hover:scale-[1.02] transition"
+                  className="w-full h-44 object-cover rounded-2xl mb-5 group-hover:scale-[1.03] transition duration-500"
                 />
                 <span className="text-[11px] uppercase tracking-widest text-[#1877F2] font-bold">
-                  Product + Thank-You Upsell
+                  Product + 1-Click Thank-You Upsell
                 </span>
                 <h3 className="text-xl font-bold mt-1">
                   Royal{" "}
                   <span className="font-luxury-italic text-2xl font-normal">
                     Panjabi
                   </span>{" "}
-                  + Pajama Upsell
+                  + সেলোয়ার আপসেল
                 </h3>
-                <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
-                  Order this piece to experience our 1-click Thank-You Page matching Aligarh Pajama upsell!
+                <p className="text-xs text-zinc-300 mt-1.5 leading-relaxed">
+                  এই পাঞ্জাবিটি অর্ডার করলেই Thank You পেজে দেখবেন ১-ক্লিকে ম্যাচিং পায়জামা/সেলোয়ার যুক্ত করার জাদু!
                 </p>
               </div>
-              <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-white group-hover:text-[#1877F2]">
-                <span>Test Product & Upsell Flow</span>
+              <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-[#1877F2]">
+                <span>Product ও Upsell টেস্ট করুন</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </div>
             </Link>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* Multi-Category Showcase */}
-      <section id="categories" className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+      <section id="categories" className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <span className="font-cursive-accent text-xl text-[#1877F2]">
-            {lang === "bn" ? "যেকোনো ব্যবসার জন্য" : "Tailored Ecosystems"}
+          <span className="font-cursive-accent text-2xl text-[#1877F2]">
+            Multi-Industry Engine
           </span>
           <h2 className="text-3xl sm:text-5xl font-bold tracking-tight mt-1">
             {lang === "bn" ? (
-              "আপনার ক্যাটাগরি অনুযায়ী স্পেশাল আর্কিটেকচার"
+              <>
+                আপনার{" "}
+                <span className="font-luxury-italic font-normal">Category</span>{" "}
+                অনুযায়ী একদম আলাদা গঠন
+              </>
             ) : (
               <>
                 Six Industries.{" "}
@@ -672,31 +825,32 @@ export default function WebgoriLandingPage() {
           {CATEGORY_OPTIONS.map((cat, idx) => (
             <motion.div
               key={cat.id}
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: idx * 0.06 }}
+              whileHover={{ y: -6 }}
               onClick={() => {
                 setCategory(cat.id);
                 document
                   .getElementById("instant-create")
                   ?.scrollIntoView({ behavior: "smooth" });
               }}
-              className="cursor-pointer glass-white rounded-3xl p-7 hover:-translate-y-1 hover:border-black/20 transition-all group"
+              className="cursor-pointer glass-white rounded-3xl p-7 hover:border-black/25 transition-all group"
             >
               <div className="w-11 h-11 rounded-2xl bg-[#050505] text-white flex items-center justify-center mb-5 group-hover:bg-[#1877F2] transition">
                 <Store className="w-5 h-5" />
               </div>
               <h3 className="text-xl font-bold text-[#050505]">
-                {lang === "bn" ? cat.nameBn : cat.nameEn}
+                {lang === "bn"
+                  ? `${cat.nameBn} (${cat.nameEn})`
+                  : cat.nameEn}
               </h3>
               <p className="text-sm text-zinc-600 mt-2 leading-relaxed">
                 {lang === "bn" ? cat.descBn : cat.descEn}
               </p>
-              <div className="mt-5 text-xs font-semibold text-[#050505] inline-flex items-center gap-1.5 group-hover:text-[#1877F2]">
-                <span>
-                  {lang === "bn" ? "এই ক্যাটাগরিতে খুলুন" : "Launch Category"}
-                </span>
+              <div className="mt-5 text-xs font-bold text-[#050505] inline-flex items-center gap-1.5 group-hover:text-[#1877F2]">
+                <span>এই ক্যাটাগরিতে সাইট খুলুন</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </div>
             </motion.div>
@@ -706,45 +860,43 @@ export default function WebgoriLandingPage() {
 
       {/* Zimi 3D AI Showcase */}
       <section id="zimi-ai" className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
-        <div className="glass-obsidian rounded-[38px] p-8 sm:p-14 text-white relative overflow-hidden">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="glass-obsidian rounded-[38px] p-8 sm:p-14 text-white relative overflow-hidden"
+        >
           <div className="grid lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-7 space-y-5">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold">
                 <Mic className="w-3.5 h-3.5 text-[#1877F2]" />
-                <span>Omnipotent Voice & Vision AI</span>
+                <span>Omnipotent Voice + Vision AI</span>
               </div>
               <h2 className="text-3xl sm:text-5xl font-bold leading-tight">
-                {lang === "bn" ? (
-                  "পরিচিত হোন ‘জিমি’ (Zimi)-এর সাথে — মুখে বললেই বানিয়ে দেবে পুরো ওয়েবসাইট!"
-                ) : (
-                  <>
-                    Meet{" "}
-                    <span className="font-luxury-italic font-normal text-4xl sm:text-6xl">
-                      Zimi
-                    </span>{" "}
-                    — Command Your Entire Business by Voice.
-                  </>
-                )}
+                পরিচিত হোন{" "}
+                <span className="font-cursive-accent text-[#1877F2] text-4xl sm:text-6xl">
+                  Zimi
+                </span>{" "}
+                (জিমি)-এর সাথে — ভয়েসে বললেই রেডি সব কাজ!
               </h2>
               <p className="text-zinc-300 text-sm sm:text-base leading-relaxed">
-                {lang === "bn"
-                  ? "ভয়েসে বা লিখে বলুন নতুন ল্যান্ডিং পেজ বানাতে, থিম বদলাতে, কিংবা মেসেঞ্জার ও হোয়াটসঅ্যাপে Google Sheets দেখে কাস্টমারকে অটো-রিপ্লাই দিতে।"
-                  : "Speak naturally in English or Bangla to switch page themes, generate photo-based sales funnels, inspect real-time revenue & load speed, or auto-reply to Messenger & WhatsApp inquiries trained on your Google Sheets."}
+                ম্যানুয়ালি যা করা লাগে, আমাদের কালো 3D রোবট জিমি তার সবকিছু একাই করতে পারে! মুখে বা লিখে বলুন নতুন Landing Page বানাতে, পণ্যের ছবি দিয়ে দাম বসাতে, Theme পাল্টাতে, কিংবা Google Sheet দেখে Messenger ও WhatsApp ইনবক্সে কাস্টমারের উত্তর দিতে।
               </p>
 
               <div className="grid sm:grid-cols-2 gap-3 pt-2 text-xs sm:text-sm">
                 {[
-                  "“Build me a luxury watch store with Obsidian Noir UI”",
-                  "“Create a landing page from this product photo at ৳1,490”",
-                  "“How many orders came in today & how fast is page load?”",
-                  "“Sync my Google Sheet catalog to Messenger auto-reply”",
+                  "“হ্যালো জিমি, Luxury Watch-এর একটা স্টোর বানাও”",
+                  "“এই ছবি দিয়ে ৳১৪৯০ টাকায় Landing Page বানিয়ে দাও”",
+                  "“আজকে কয়টা Order এসেছে ও Load Speed কেমন?”",
+                  "“Google Sheet দেখে Messenger-এ কাস্টমারকে রিপ্লাই দাও”",
                 ].map((cmd, i) => (
-                  <div
+                  <motion.div
                     key={i}
+                    whileHover={{ scale: 1.02 }}
                     className="px-4 py-3 rounded-2xl bg-white/[0.08] border border-white/10 text-zinc-100"
                   >
                     🎙️ {cmd}
-                  </div>
+                  </motion.div>
                 ))}
               </div>
             </div>
@@ -753,43 +905,44 @@ export default function WebgoriLandingPage() {
               <div className="p-9 rounded-full bg-white/[0.04] border border-white/10 mb-4">
                 <ZimiRobotMascot size="lg" listening />
               </div>
-              <div className="font-luxury-italic text-3xl">Zimi 3D Agent</div>
+              <div className="font-luxury-italic text-3xl">
+                Zimi 3D AI Assistant
+              </div>
               <div className="text-xs text-zinc-400 mt-1">
-                Elevated at the center of your studio navigation bar
+                Dashboard-এর নিচের Navigation বারের ঠিক মাঝখানে সবসময় প্রস্তুত
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* 8 Distinct Themes Preview */}
       <section id="themes" className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
         <div className="text-center max-w-3xl mx-auto mb-12">
-          <span className="font-cursive-accent text-xl text-[#1877F2]">
-            Multi-Theme Architecture
+          <span className="font-cursive-accent text-2xl text-[#1877F2]">
+            Independent Theme Engine
           </span>
           <h2 className="text-3xl sm:text-5xl font-bold tracking-tight mt-1">
-            {lang === "bn" ? (
-              "৮টি সম্পূর্ণ ভিন্ন স্পেশাল থিম"
-            ) : (
-              <>
-                Eight Radical Aesthetics.{" "}
-                <span className="font-luxury-italic font-normal">
-                  Zero Templates.
-                </span>
-              </>
-            )}
+            ৮টি সম্পূর্ণ ভিন্ন{" "}
+            <span className="font-luxury-italic font-normal">
+              Signature Themes
+            </span>
           </h2>
           <p className="text-zinc-600 text-sm sm:text-base mt-2">
-            Mix and match independent themes for your Home Page, Product Page, and Post-Purchase Upsell Thank You Page.
+            Home Page, Product Page এবং Thank You Page-এর জন্য আলাদা আলাদা থিম বেছে নেওয়ার পূর্ণ স্বাধীনতা!
           </p>
         </div>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {THEME_CATALOG.map((th) => (
-            <div
+          {THEME_CATALOG.map((th, idx) => (
+            <motion.div
               key={th.id}
-              className="glass-white rounded-3xl p-5 flex flex-col justify-between hover:-translate-y-1 transition"
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: idx * 0.04 }}
+              whileHover={{ y: -6 }}
+              className="glass-white rounded-3xl p-5 flex flex-col justify-between transition"
             >
               <div>
                 <div
@@ -800,13 +953,13 @@ export default function WebgoriLandingPage() {
                   </div>
                 </div>
                 <h3 className="font-bold text-base text-[#050505]">
-                  {lang === "bn" ? th.nameBn : th.nameEn}
+                  {th.nameBn} • {th.nameEn}
                 </h3>
                 <p className="text-xs text-zinc-600 mt-1 leading-relaxed">
-                  {lang === "bn" ? th.specialtyBn : th.specialtyEn}
+                  {th.specialtyBn}
                 </p>
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
       </section>
@@ -814,53 +967,54 @@ export default function WebgoriLandingPage() {
       {/* Core Power Features */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
         <div className="grid md:grid-cols-3 gap-5">
-          <div className="glass-white rounded-3xl p-7">
+          <motion.div
+            whileHover={{ y: -5 }}
+            className="glass-white rounded-3xl p-7"
+          >
             <ShieldCheck className="w-8 h-8 text-[#050505] mb-4" />
             <h3 className="text-lg font-bold">
-              Frictionless Anti-Fake-Order Guard
+              Smart Fake-Order Guard (Zero Delay)
             </h3>
             <p className="text-sm text-zinc-600 mt-2 leading-relaxed">
-              Zero slow OTPs for genuine buyers. Smart risk scoring combines courier delivery ratios (Steadfast/Pathao/RedX), velocity limits & instant incomplete-checkout capture.
+              আসল ক্রেতাকে স্লো OTP দিয়ে বিরক্ত না করেই Steadfast/Pathao/RedX ডেলিভারি রেশিও, IP Velocity ও Incomplete Order Auto-Save দিয়ে ফেক অর্ডার প্রতিরোধ।
             </p>
-          </div>
-          <div className="glass-white rounded-3xl p-7">
+          </motion.div>
+          <motion.div
+            whileHover={{ y: -5 }}
+            className="glass-white rounded-3xl p-7"
+          >
             <TrendingUp className="w-8 h-8 text-[#1877F2] mb-4" />
             <h3 className="text-lg font-bold">
-              Server-Side CAPI & Ad Deduplication
+              Browser + Server-Side CAPI Tracking
             </h3>
             <p className="text-sm text-zinc-600 mt-2 leading-relaxed">
-              Native Meta Pixel + Conversions API (CAPI), Google GA4 + Server GTM, and TikTok Events API with shared event_id deduplication.
+              Meta Pixel + Conversions API (CAPI), Google GA4 + Server GTM এবং TikTok Events API—নিখুঁত ডেটা শেয়ারিংয়ে অ্যাডের ROAS বাড়ান দ্বিগুণ।
             </p>
-          </div>
-          <div className="glass-white rounded-3xl p-7">
+          </motion.div>
+          <motion.div
+            whileHover={{ y: -5 }}
+            className="glass-white rounded-3xl p-7"
+          >
             <Layers className="w-8 h-8 text-[#050505] mb-4" />
             <h3 className="text-lg font-bold">
-              Unlimited AI Funnels & Smart Lifecycle
+              Unlimited AI Landing Pages
             </h3>
             <p className="text-sm text-zinc-600 mt-2 leading-relaxed">
-              Generate unlimited product funnels from a single photo. Unused pages notify you gracefully with a 1-click “Keep Page” option before cleanup.
+              যত খুশি প্রোডাক্ট ল্যান্ডিং পেজ বানান। কোনো পেজ অব্যবহৃত থাকলে ডিলিট করার আগে আপনাকে নোটিফিকেশন দিয়ে জিজ্ঞেস করবে পেজটি রাখতে চান কি না!
             </p>
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* Pricing Section */}
       <section id="pricing" className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <span className="font-cursive-accent text-xl text-[#1877F2]">
-            Transparent Membership
+          <span className="font-cursive-accent text-2xl text-[#1877F2]">
+            Simple Transparent Plans
           </span>
           <h2 className="text-3xl sm:text-5xl font-bold tracking-tight mt-1">
-            {lang === "bn" ? (
-              "প্রথম ১ মাস সম্পূর্ণ ফ্রি ট্রায়াল"
-            ) : (
-              <>
-                Begin Complimentary.{" "}
-                <span className="font-luxury-italic font-normal">
-                  Scale Without Limits.
-                </span>
-              </>
-            )}
+            প্রথম ১ মাস সম্পূর্ণ{" "}
+            <span className="font-luxury-italic font-normal">Free Trial</span>
           </h2>
         </div>
 
@@ -868,8 +1022,9 @@ export default function WebgoriLandingPage() {
           {PRICING_PLANS.map((plan) => {
             const isPopular = plan.id === "pro";
             return (
-              <div
+              <motion.div
                 key={plan.id}
+                whileHover={{ y: -6 }}
                 className={`rounded-3xl p-7 flex flex-col justify-between transition ${
                   isPopular
                     ? "bg-[#050505] text-white shadow-obsidian ring-2 ring-[#1877F2]"
@@ -877,7 +1032,7 @@ export default function WebgoriLandingPage() {
                 }`}
               >
                 <div>
-                  {(lang === "bn" ? plan.badgeBn : plan.badgeEn) && (
+                  {plan.badgeBn && (
                     <span
                       className={`inline-block text-[11px] font-bold px-3 py-1 rounded-full mb-3 ${
                         isPopular
@@ -889,7 +1044,9 @@ export default function WebgoriLandingPage() {
                     </span>
                   )}
                   <h3 className="text-lg font-bold">
-                    {lang === "bn" ? plan.nameBn : plan.nameEn}
+                    {lang === "bn"
+                      ? `${plan.nameBn} (${plan.nameEn})`
+                      : plan.nameEn}
                   </h3>
                   <div className="mt-3 flex items-baseline gap-1">
                     <span className="font-luxury-italic text-4xl font-bold">
@@ -922,15 +1079,15 @@ export default function WebgoriLandingPage() {
 
                 <a
                   href="#instant-create"
-                  className={`mt-7 w-full py-3.5 rounded-full font-semibold text-sm text-center block transition ${
+                  className={`mt-7 w-full py-3.5 rounded-full font-bold text-sm text-center block transition ${
                     isPopular
                       ? "bg-white text-[#050505] hover:bg-zinc-100"
                       : "bg-[#050505] text-white hover:bg-zinc-800"
                   }`}
                 >
-                  {lang === "bn" ? "শুরু করুন" : "Select Plan"}
+                  {lang === "bn" ? "শুরু করুন →" : "Select Plan →"}
                 </a>
-              </div>
+              </motion.div>
             );
           })}
         </div>
@@ -949,9 +1106,9 @@ export default function WebgoriLandingPage() {
             </span>
             <span>• © {new Date().getFullYear()}</span>
           </div>
-          <div className="flex flex-wrap items-center gap-6 font-medium">
+          <div className="flex flex-wrap items-center gap-6 font-semibold">
             <Link href="/s/obsidian-bd" className="hover:text-black">
-              Demo Website
+              Demo Brand Store
             </Link>
             <Link
               href="/s/obsidian-bd/lp/sapphire-chronograph"
@@ -967,7 +1124,7 @@ export default function WebgoriLandingPage() {
               Download APK
             </a>
             <Link href="/dashboard" className="hover:text-black">
-              Merchant Studio
+              Merchant Dashboard
             </Link>
           </div>
         </div>
@@ -996,13 +1153,13 @@ export default function WebgoriLandingPage() {
               <div>
                 <h3 className="text-lg font-bold">
                   {authMode === "login"
-                    ? "Sign In to Webgori Studio"
+                    ? "আপনার Studio-তে Login করুন"
                     : authMode === "forgot"
-                    ? "Reset Your Password"
-                    : "Set New Password"}
+                    ? "Password Reset করুন"
+                    : "নতুন Password সেট করুন"}
                 </h3>
                 <p className="text-xs text-zinc-500">
-                  Strict email-bound authentication enabled
+                  শুধুমাত্র আপনার নিবন্ধিত নির্দিষ্ট Email দিয়েই প্রবেশ করা যাবে
                 </p>
               </div>
             </div>
@@ -1021,8 +1178,8 @@ export default function WebgoriLandingPage() {
             {authMode === "login" && (
               <form onSubmit={handleLogin} className="space-y-3.5">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">
-                    Registered Email Address
+                  <label className="block text-xs font-bold mb-1">
+                    নিবন্ধিত Email Address
                   </label>
                   <input
                     type="email"
@@ -1034,7 +1191,7 @@ export default function WebgoriLandingPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">
+                  <label className="block text-xs font-bold mb-1">
                     Password
                   </label>
                   <input
@@ -1049,9 +1206,9 @@ export default function WebgoriLandingPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3.5 rounded-2xl bg-[#050505] text-white font-semibold text-sm hover:bg-zinc-800 transition"
+                  className="w-full py-3.5 rounded-2xl bg-[#050505] text-white font-bold text-sm hover:bg-zinc-800 transition"
                 >
-                  {loading ? "Verifying..." : "Sign In Securely"}
+                  {loading ? "যাচাই হচ্ছে..." : "নিরাপদ Login করুন"}
                 </button>
                 <div className="flex justify-between text-xs pt-2">
                   <button
@@ -1062,7 +1219,7 @@ export default function WebgoriLandingPage() {
                     }}
                     className="text-[#1877F2] font-semibold hover:underline"
                   >
-                    Forgot Password?
+                    Password ভুলে গেছেন?
                   </button>
                   <button
                     type="button"
@@ -1072,7 +1229,7 @@ export default function WebgoriLandingPage() {
                     }}
                     className="text-zinc-600 font-semibold hover:text-black"
                   >
-                    Fill Demo Account
+                    Demo Account ভরুন
                   </button>
                 </div>
               </form>
@@ -1081,8 +1238,8 @@ export default function WebgoriLandingPage() {
             {authMode === "forgot" && (
               <form onSubmit={handleForgot} className="space-y-3.5">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">
-                    Enter Registered Email
+                  <label className="block text-xs font-bold mb-1">
+                    আপনার নিবন্ধিত Email দিন
                   </label>
                   <input
                     type="email"
@@ -1096,16 +1253,16 @@ export default function WebgoriLandingPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3.5 rounded-2xl bg-[#050505] text-white font-semibold text-sm"
+                  className="w-full py-3.5 rounded-2xl bg-[#050505] text-white font-bold text-sm"
                 >
-                  {loading ? "Sending..." : "Send Reset Code"}
+                  {loading ? "পাঠানো হচ্ছে..." : "Reset Code পাঠান"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setAuthMode("login")}
                   className="w-full text-xs text-zinc-500 font-semibold"
                 >
-                  ← Back to Sign In
+                  ← Login-এ ফিরে যান
                 </button>
               </form>
             )}
@@ -1113,7 +1270,7 @@ export default function WebgoriLandingPage() {
             {authMode === "reset" && (
               <form onSubmit={handleReset} className="space-y-3.5">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">
+                  <label className="block text-xs font-bold mb-1">
                     Reset Code
                   </label>
                   <input
@@ -1125,8 +1282,8 @@ export default function WebgoriLandingPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">
-                    New Password
+                  <label className="block text-xs font-bold mb-1">
+                    নতুন Password
                   </label>
                   <input
                     type="password"
@@ -1134,16 +1291,16 @@ export default function WebgoriLandingPage() {
                     minLength={6}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="New password"
+                    placeholder="নতুন পাসওয়ার্ড"
                     className="w-full px-4 py-3 rounded-2xl bg-white border border-black/15 text-sm"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3.5 rounded-2xl bg-[#050505] text-white font-semibold text-sm"
+                  className="w-full py-3.5 rounded-2xl bg-[#050505] text-white font-bold text-sm"
                 >
-                  Confirm New Password
+                  নতুন Password কনফার্ম করুন
                 </button>
               </form>
             )}

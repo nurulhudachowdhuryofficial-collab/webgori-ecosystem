@@ -3,15 +3,16 @@ import {
   Outfit,
   Cormorant_Garamond,
   Dancing_Script,
+  Baloo_Da_2,
   Anek_Bangla,
-  Hind_Siliguri,
+  Tiro_Bangla,
   Galada,
 } from "next/font/google";
 import "./globals.css";
 
 const outfit = Outfit({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-outfit",
 });
 
@@ -28,16 +29,23 @@ const dancing = Dancing_Script({
   variable: "--font-dancing",
 });
 
+const baloo = Baloo_Da_2({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-baloo",
+});
+
 const anek = Anek_Bangla({
   subsets: ["bengali", "latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-anek",
 });
 
-const hind = Hind_Siliguri({
+const tiro = Tiro_Bangla({
   subsets: ["bengali", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-hind",
+  weight: ["400"],
+  style: ["normal", "italic"],
+  variable: "--font-tiro",
 });
 
 const galada = Galada({
@@ -47,9 +55,9 @@ const galada = Galada({
 });
 
 export const metadata: Metadata = {
-  title: "Webgori — Luxury AI Website & Commerce Ecosystem",
+  title: "Webgori Studio — মাত্র কয়েক সেকেন্ডেই Launch করুন আপনার Dream Website",
   description:
-    "Build a $1M-grade E-Commerce Store, Agency, Clinic, or Portfolio in Seconds. Powered by Zimi 3D Voice AI, 8 Architectural Themes & Server-Side CAPI.",
+    "AI-First Multi-Tenant Website & E-Commerce Ecosystem. Powered by Zimi 3D Voice AI, 8 Distinct Themes, Server-Side Meta CAPI & Smart Anti-Fake-Order Guard.",
   manifest: "/manifest.json",
 };
 
@@ -60,8 +68,8 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
-      className={`${outfit.variable} ${cormorant.variable} ${dancing.variable} ${anek.variable} ${hind.variable} ${galada.variable}`}
+      lang="bn"
+      className={`${outfit.variable} ${cormorant.variable} ${dancing.variable} ${baloo.variable} ${anek.variable} ${tiro.variable} ${galada.variable}`}
     >
       <body className="min-h-screen bg-[#F7F8FA] text-[#050505] font-sans selection:bg-black selection:text-white">
         {children}

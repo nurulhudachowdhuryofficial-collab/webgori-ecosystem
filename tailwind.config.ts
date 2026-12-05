@@ -14,11 +14,12 @@ const config: Config = {
         royal: "#1877F2",
       },
       fontFamily: {
-        sans: ["var(--font-outfit)", "var(--font-anek)", "var(--font-hind)", "sans-serif"],
-        editorial: ["var(--font-cormorant)", "var(--font-galada)", "Georgia", "serif"],
+        sans: ["var(--font-outfit)", "var(--font-baloo)", "var(--font-anek)", "sans-serif"],
+        editorial: ["var(--font-cormorant)", "var(--font-tiro)", "Georgia", "serif"],
         script: ["var(--font-dancing)", "var(--font-galada)", "cursive"],
-        bangla: ["var(--font-anek)", "var(--font-hind)", "sans-serif"],
-        "bangla-script": ["var(--font-galada)", "var(--font-anek)", "cursive"],
+        bangla: ["var(--font-baloo)", "var(--font-anek)", "sans-serif"],
+        "bangla-serif": ["var(--font-tiro)", "var(--font-baloo)", "serif"],
+        "bangla-script": ["var(--font-galada)", "var(--font-baloo)", "cursive"],
       },
       boxShadow: {
         glass: "0 10px 40px rgba(0, 0, 0, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.92)",
