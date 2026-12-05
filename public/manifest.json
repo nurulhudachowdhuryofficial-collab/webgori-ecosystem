@@ -1,0 +1,10 @@
+{
+  "name": "Webgori Studio — ওয়েবগড়ি ইকোসিস্টেম",
+  "short_name": "Webgori",
+  "description": "মাত্র কয়েক সেকেন্ডেই তৈরি করুন আপনার স্বপ্নের ওয়েবসাইট ও ই-কমার্স স্টোর",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "orientation": "portrait-primary"
+}

@@ -1,0 +1,442 @@
+import { NextRequest, NextResponse } from "next/server";
+import { readDb, writeDb } from "@/lib/db";
+import { evaluateOrderRisk, normalizeBdPhone } from "@/lib/fraud-engine";
+import { buildFirstOrderEmailHtml, sendSystemEmail } from "@/lib/mailer";
+import { generateCustomerInboxReply } from "@/lib/zimi-ai";
+import { Order, OrderItem, TrackingEventLog } from "@/lib/types";
+
+function recordServerSideTracking(params: {
+  site: ReturnType<typeof readDb>["sites"][0];
+  eventName: TrackingEventLog["eventName"];
+  eventId?: string;
+  value?: number;
+}) {
+  const { site, eventName, value } = params;
+  const platforms: string[] = [];
+  if (site.marketing.metaPixelId || site.marketing.metaCapiToken) {
+    platforms.push("Meta Pixel + CAPI");
+  }
+  if (site.marketing.ga4MeasurementId || site.marketing.gtmContainerId) {
+    platforms.push("Google GA4 + GTM");
+  }
+  if (site.marketing.tiktokPixelId || site.marketing.tiktokAccessToken) {
+    platforms.push("TikTok Events API");
+  }
+  if (platforms.length === 0) {
+    platforms.push("Webgori Built-in Pixel + Server Engine");
+  }
+
+  const log: TrackingEventLog = {
+    id: `trk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+    eventId:
+      params.eventId ||
+      `evt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    eventName,
+    platforms,
+    deduplicated: true,
+    mode: site.marketing.serverSideEnabled ? "browser+server" : "browser_only",
+    value,
+    status: "delivered",
+    timestamp: new Date().toISOString(),
+  };
+
+  site.marketing.eventLogs.unshift(log);
+  if (site.marketing.eventLogs.length > 100) {
+    site.marketing.eventLogs = site.marketing.eventLogs.slice(0, 100);
+  }
+}
+
+export async function GET(
+  req: NextRequest,
+  context: { params: Promise<{ slug: string }> }
+) {
+  const { slug } = await context.params;
+  const db = readDb();
+  const site = db.sites.find((s) => s.slug === slug.toLowerCase());
+  if (!site) {
+    return NextResponse.json({ error: "Store not found" }, { status: 404 });
+  }
+
+  const lpSlug = req.nextUrl.searchParams.get("lp");
+  if (lpSlug) {
+    const lp = site.landingPages.find((l) => l.slug === lpSlug);
+    if (lp) {
+      lp.views += 1;
+      lp.lastVisitedAt = new Date().toISOString();
+      if (lp.status === "warning") lp.status = "active";
+      writeDb(db);
+    }
+  }
+
+  return NextResponse.json({ site });
+}
+
+export async function POST(
+  req: NextRequest,
+  context: { params: Promise<{ slug: string }> }
+) {
+  const { slug } = await context.params;
+  const body = await req.json();
+  const action = body.action as string;
+
+  const db = readDb();
+  const site = db.sites.find((s) => s.slug === slug.toLowerCase());
+  if (!site) {
+    return NextResponse.json({ error: "স্টোর পাওয়া যায়নি।" }, { status: 404 });
+  }
+
+  const ipAddress =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+
+  // 1. Auto-capture Incomplete / Abandoned Checkout as soon as phone number is typed
+  if (action === "incomplete_order") {
+    const phone = normalizeBdPhone(String(body.customerPhone || ""));
+    if (phone.length >= 10) {
+      const existing = site.incompleteOrders.find(
+        (i) => normalizeBdPhone(i.customerPhone) === phone && !i.recovered
+      );
+      if (existing) {
+        existing.customerName = body.customerName || existing.customerName;
+        existing.customerAddress = body.customerAddress || existing.customerAddress;
+        existing.items = body.items || existing.items;
+        existing.total = Number(body.total || existing.total);
+        existing.updatedAt = new Date().toISOString();
+      } else {
+        site.incompleteOrders.unshift({
+          id: `inc_${Date.now().toString(36)}`,
+          customerName: String(body.customerName || "অসম্পূর্ণ ক্রেতা"),
+          customerPhone: phone,
+          customerAddress: String(body.customerAddress || ""),
+          items: (body.items as OrderItem[]) || [],
+          total: Number(body.total || 0),
+          sourcePage: String(body.sourcePage || `/s/${site.slug}`),
+          recovered: false,
+          updatedAt: new Date().toISOString(),
+        });
+      }
+      recordServerSideTracking({
+        site,
+        eventName: "InitiateCheckout",
+        eventId: body.eventId,
+        value: Number(body.total || 0),
+      });
+      writeDb(db);
+    }
+    return NextResponse.json({ ok: true });
+  }
+
+  // 2. Place Real Order with Frictionless Smart Anti-Fake-Order Engine
+  if (action === "place_order") {
+    const customerName = String(body.customerName || "").trim();
+    const customerPhone = String(body.customerPhone || "").trim();
+    const customerAddress = String(body.customerAddress || "").trim();
+    const deliveryArea =
+      (body.deliveryArea as Order["deliveryArea"]) || "inside_dhaka";
+    const items = (body.items as OrderItem[]) || [];
+
+    if (!customerName || !customerPhone || !customerAddress || items.length === 0) {
+      return NextResponse.json(
+        { error: "অনুগ্রহ করে নাম, মোবাইল নাম্বার এবং পূর্ণ ঠিকানা পূরণ করুন।" },
+        { status: 400 }
+      );
+    }
+
+    const fraudResult = evaluateOrderRisk({
+      site,
+      customerName,
+      customerPhone,
+      customerAddress,
+      ipAddress,
+      deviceFingerprint: String(body.deviceFingerprint || "fp_browser"),
+      verifiedHuman: Boolean(body.verifiedHuman),
+    });
+
+    if (!fraudResult.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            fraudResult.reasons[0] ||
+            "নিরাপত্তাজনিত কারণে এই অর্ডারটি গ্রহণ করা সম্ভব হয়নি।",
+          blocked: true,
+        },
+        { status: 403 }
+      );
+    }
+
+    if (fraudResult.requiresChallenge) {
+      return NextResponse.json({
+        ok: false,
+        requiresChallenge: true,
+        riskScore: fraudResult.riskScore,
+        courierSuccessRatio: fraudResult.courierSuccessRatio,
+        reasons: fraudResult.reasons,
+      });
+    }
+
+    const deliveryCharge =
+      deliveryArea === "inside_dhaka"
+        ? site.deliveryCharges.insideDhaka
+        : deliveryArea === "sub_dhaka"
+        ? site.deliveryCharges.subDhaka
+        : site.deliveryCharges.outsideDhaka;
+
+    const subtotal = items.reduce(
+      (sum, item) => sum + Number(item.price) * Number(item.quantity),
+      0
+    );
+
+    let discount = 0;
+    const couponCode = String(body.couponCode || "")
+      .trim()
+      .toUpperCase();
+    if (couponCode) {
+      const matchedCoupon = site.coupons.find(
+        (c) => c.active && c.code.toUpperCase() === couponCode
+      );
+      if (matchedCoupon && subtotal >= matchedCoupon.minOrder) {
+        discount =
+          matchedCoupon.discountType === "percent"
+            ? Math.round((subtotal * matchedCoupon.value) / 100)
+            : matchedCoupon.value;
+      }
+    }
+
+    const total = Math.max(0, subtotal - discount) + deliveryCharge;
+    const isFirstEverOrder = site.orders.length === 0;
+    const orderNumber = `WG-${1001 + site.orders.length}`;
+
+    const newOrder: Order = {
+      id: `ord_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+      orderNumber,
+      customerName,
+      customerPhone: normalizeBdPhone(customerPhone),
+      customerEmail: String(body.customerEmail || ""),
+      customerAddress,
+      deliveryArea,
+      deliveryCharge,
+      items,
+      upsellAdded: false,
+      subtotal,
+      discount,
+      couponCode: discount > 0 ? couponCode : undefined,
+      total,
+      paymentMethod: body.paymentMethod || "cod",
+      paymentStatus:
+        body.paymentMethod === "advance_delivery" ? "partial_paid" : "pending",
+      TransactionId: body.transactionId || undefined,
+      orderStatus: "pending",
+      courier: null,
+      riskScore: fraudResult.riskScore,
+      riskLevel: fraudResult.riskLevel,
+      riskReasons: fraudResult.reasons,
+      courierSuccessRatio: fraudResult.courierSuccessRatio,
+      verifiedHuman: Boolean(body.verifiedHuman),
+      ipAddress,
+      deviceFingerprint: String(body.deviceFingerprint || "fp_browser"),
+      sourcePage: String(body.sourcePage || `/s/${site.slug}`),
+      createdAt: new Date().toISOString(),
+    };
+
+    // Deduct stock & mark incomplete order recovered
+    for (const item of items) {
+      const prod = site.products.find((p) => p.id === item.productId);
+      if (prod && prod.stock >= item.quantity) {
+        prod.stock -= item.quantity;
+      }
+    }
+
+    if (body.lpSlug) {
+      const lp = site.landingPages.find((l) => l.slug === body.lpSlug);
+      if (lp) lp.ordersCount += 1;
+    }
+
+    site.incompleteOrders.forEach((inc) => {
+      if (
+        normalizeBdPhone(inc.customerPhone) ===
+        normalizeBdPhone(customerPhone)
+      ) {
+        inc.recovered = true;
+      }
+    });
+
+    site.orders.unshift(newOrder);
+
+    // Push custom sound notification to merchant dashboard
+    site.notifications.unshift({
+      id: `notif_ord_${Date.now()}`,
+      title: isFirstEverOrder
+        ? `🥳 অভিনন্দন! প্রথম অর্ডার এসেছে (#${orderNumber})`
+        : `🛍️ নতুন অর্ডার এসেছে (#${orderNumber} — ৳${total})`,
+      message: `${customerName} (${customerPhone}) অর্ডার করেছেন। মোট ৳${total}।`,
+      type: isFirstEverOrder ? "milestone" : "order",
+      read: false,
+      soundType: isFirstEverOrder ? "milestone_fanfare" : "order_chime",
+      createdAt: new Date().toISOString(),
+    });
+
+    recordServerSideTracking({
+      site,
+      eventName: "Purchase",
+      eventId: body.eventId,
+      value: total,
+    });
+
+    writeDb(db);
+
+    // Send First Order Milestone Email to store owner
+    const owner = db.users.find((u) => u.id === site.ownerId);
+    if (owner && isFirstEverOrder) {
+      await sendSystemEmail({
+        toEmail: owner.email,
+        subject: `🥳 অভিনন্দন! আপনার "${site.name}" ওয়েবসাইটে প্রথম অর্ডার এসেছে!`,
+        type: "first_order",
+        bodyPreview: `প্রথম অর্ডার #${orderNumber} (${customerName} — ৳${total}) সফলভাবে সম্পন্ন হয়েছে!`,
+        bodyHtml: buildFirstOrderEmailHtml({
+          siteName: site.name,
+          orderNumber,
+          customerName,
+          total,
+        }),
+      });
+    }
+
+    return NextResponse.json({ ok: true, order: newOrder });
+  }
+
+  // 3. 1-Click Post-Purchase Upsell on Thank You Page (e.g., Add Salwar/Pajama to Panjabi Order!)
+  if (action === "thank_you_upsell") {
+    const { orderId, upsellProductId } = body;
+    const order = site.orders.find((o) => o.id === orderId);
+    const upsellProduct = site.products.find((p) => p.id === upsellProductId);
+
+    if (!order || !upsellProduct) {
+      return NextResponse.json(
+        { error: "অর্ডার বা পণ্য পাওয়া যায়নি।" },
+        { status: 404 }
+      );
+    }
+
+    if (!order.items.some((i) => i.productId === upsellProduct.id)) {
+      order.items.push({
+        productId: upsellProduct.id,
+        name: upsellProduct.name,
+        price: upsellProduct.price,
+        quantity: 1,
+        image: upsellProduct.images[0],
+        isUpsell: true,
+      });
+      order.subtotal += upsellProduct.price;
+      order.total += upsellProduct.price;
+      order.upsellAdded = true;
+
+      recordServerSideTracking({
+        site,
+        eventName: "Purchase",
+        value: upsellProduct.price,
+      });
+      writeDb(db);
+    }
+
+    return NextResponse.json({ ok: true, order });
+  }
+
+  // 4. Deep Visit, Load Time, Stay Duration & Funnel Beacon
+  if (action === "track_visit") {
+    const sessionId = String(body.sessionId || `sess_${Date.now()}`);
+    const existing = site.visits.find(
+      (v) => v.sessionId === sessionId && v.path === body.path
+    );
+    if (existing) {
+      existing.stayDurationSec = Math.max(
+        existing.stayDurationSec,
+        Number(body.stayDurationSec || 0)
+      );
+      if (body.addedToCart) existing.addedToCart = true;
+      if (body.initiatedCheckout) existing.initiatedCheckout = true;
+      if (body.ordered) existing.ordered = true;
+    } else {
+      site.visits.unshift({
+        id: `vis_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+        sessionId,
+        visitorId: String(body.visitorId || "v_guest"),
+        path: String(body.path || `/s/${site.slug}`),
+        pageTitle: String(body.pageTitle || site.name),
+        loadTimeMs: Math.max(120, Math.min(8000, Number(body.loadTimeMs || 410))),
+        stayDurationSec: Math.max(3, Number(body.stayDurationSec || 12)),
+        addedToCart: Boolean(body.addedToCart),
+        initiatedCheckout: Boolean(body.initiatedCheckout),
+        ordered: Boolean(body.ordered),
+        device: body.device === "desktop" ? "desktop" : "mobile",
+        timestamp: new Date().toISOString(),
+      });
+      if (site.visits.length > 300) site.visits = site.visits.slice(0, 300);
+
+      recordServerSideTracking({
+        site,
+        eventName: body.addedToCart ? "AddToCart" : "PageView",
+        eventId: body.eventId,
+      });
+    }
+    writeDb(db);
+    return NextResponse.json({ ok: true });
+  }
+
+  // 5. Omnichannel Customer Message -> Unified Inbox + Zimi Auto-Reply
+  if (action === "customer_chat") {
+    const channel = (body.channel || "webchat") as
+      | "messenger"
+      | "whatsapp"
+      | "instagram"
+      | "webchat";
+    const customerName = String(body.customerName || "ওয়েবসাইট ক্রেতা");
+    const text = String(body.text || "").trim();
+    if (!text) return NextResponse.json({ error: "খালি মেসেজ" }, { status: 400 });
+
+    let thread = site.inbox.find(
+      (t) => t.customerName === customerName && t.channel === channel
+    );
+    const now = new Date().toISOString();
+    if (!thread) {
+      thread = {
+        id: `thr_${Date.now().toString(36)}`,
+        channel,
+        customerName,
+        customerHandle: String(body.customerHandle || channel),
+        unread: true,
+        aiHandled: site.aiConfig.autoReplyEnabled,
+        messages: [],
+        updatedAt: now,
+      };
+      site.inbox.unshift(thread);
+    }
+
+    thread.messages.push({
+      id: `m_${Date.now()}_c`,
+      sender: "customer",
+      text,
+      timestamp: now,
+    });
+    thread.unread = true;
+    thread.updatedAt = now;
+
+    let aiReplyText: string | null = null;
+    if (site.aiConfig.autoReplyEnabled) {
+      aiReplyText = await generateCustomerInboxReply({
+        site,
+        customerMessage: text,
+      });
+      thread.messages.push({
+        id: `m_${Date.now()}_ai`,
+        sender: "ai",
+        text: aiReplyText,
+        timestamp: new Date().toISOString(),
+      });
+      thread.aiHandled = true;
+    }
+
+    writeDb(db);
+    return NextResponse.json({ ok: true, thread, aiReply: aiReplyText });
+  }
+
+  return NextResponse.json({ error: "Unknown store action" }, { status: 400 });
+}
