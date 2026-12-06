@@ -539,7 +539,7 @@ If an image was attached by the user, prefer calling create_landing_page or add_
 Always respond in warm, friendly, non-technical natural Bangla.`;
 
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(
       apiKey
     )}`,
     {
@@ -957,7 +957,7 @@ Reply warmly, accurately, and concisely in natural Bangla.`;
   if (geminiKey) {
     try {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(
           geminiKey
         )}`,
         {
