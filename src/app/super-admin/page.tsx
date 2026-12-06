@@ -103,13 +103,14 @@ export default function SuperAdminPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const prevPendingRef = useRef<number | null>(null);
+  const settingsHydratedRef = useRef<boolean>(false);
 
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(""), 4000);
   };
 
-  const fetchAdminData = useCallback(async () => {
+  const fetchAdminData = useCallback(async (forceHydrateSettings = false) => {
     try {
       const res = await fetch("/api/super-admin", { cache: "no-store" });
       if (!res.ok) {
@@ -122,7 +123,13 @@ export default function SuperAdminPage() {
       setStats(data.stats);
       setUsers(data.users || []);
       setPayments(data.subscriptionPayments || []);
-      if (data.platformSettings) setSettings(data.platformSettings);
+      if (
+        data.platformSettings &&
+        (!settingsHydratedRef.current || forceHydrateSettings)
+      ) {
+        setSettings(data.platformSettings);
+        settingsHydratedRef.current = true;
+      }
 
       const pendingCount = data.stats?.pendingPaymentsCount || 0;
       if (
@@ -201,6 +208,9 @@ export default function SuperAdminPage() {
         playWebgoriSound("milestone_fanfare");
         showToast("✅ পেমেন্ট অনুমোদিত ও গ্রাহকের প্ল্যান চালু হয়ে গেছে!");
         await fetchAdminData();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showToast(`⚠️ ${err.error || "পেমেন্ট অনুমোদন করা যায়নি।"}`);
       }
     } finally {
       setBusyId(null);
@@ -221,6 +231,9 @@ export default function SuperAdminPage() {
       if (res.ok) {
         showToast("পেমেন্ট রিকোয়েস্টটি বাতিল করা হয়েছে।");
         await fetchAdminData();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showToast(`⚠️ ${err.error || "পেমেন্ট বাতিল করা যায়নি।"}`);
       }
     } finally {
       setBusyId(null);
@@ -248,6 +261,9 @@ export default function SuperAdminPage() {
         playWebgoriSound("zimi_pulse");
         showToast("✅ ইউজারের প্ল্যান/স্ট্যাটাস সফলভাবে আপডেট হয়েছে!");
         await fetchAdminData();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showToast(`⚠️ ${err.error || "ইউজারের প্ল্যান আপডেট করা যায়নি।"}`);
       }
     } finally {
       setBusyId(null);
@@ -269,6 +285,10 @@ export default function SuperAdminPage() {
       if (res.ok) {
         playWebgoriSound("milestone_fanfare");
         showToast("✅ আপনার সকল প্ল্যাটফর্ম ও পেমেন্ট সেটিংস সেভ হয়েছে!");
+        await fetchAdminData(true);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showToast(`⚠️ ${err.error || "সেটিংস সেভ করা যায়নি।"}`);
       }
     } finally {
       setSavingSettings(false);
@@ -414,7 +434,7 @@ export default function SuperAdminPage() {
             </button>
             <button
               type="button"
-              onClick={fetchAdminData}
+              onClick={() => fetchAdminData(true)}
               className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20"
               title="রিফ্রেশ করুন"
             >

@@ -101,6 +101,19 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const duplicateTrx = (db.subscriptionPayments || []).find(
+    (p) => p.trxId.toUpperCase() === trxId && p.status !== "rejected"
+  );
+  if (duplicateTrx) {
+    return NextResponse.json(
+      {
+        error:
+          "এই ট্রানজেকশন আইডি (TrxID) ইতিমধ্যেই জমা দেওয়া হয়েছে। অ্যাডমিন যাচাই করছেন।",
+      },
+      { status: 409 }
+    );
+  }
+
   const request: SubscriptionPaymentRequest = {
     id: `pay_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
     userId: dbUser.id,

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, ShieldAlert, Truck, Lock } from "lucide-react";
 import { Language, OrderItem, StoreSite } from "@/lib/types";
+import { getDefaultColorScheme } from "@/lib/presets";
 import { playWebgoriSound } from "@/lib/sound-engine";
 
 interface CheckoutPanelProps {
@@ -24,6 +25,7 @@ export function CheckoutPanel({
   onSuccess,
 }: CheckoutPanelProps) {
   const router = useRouter();
+  const cs = site.colorScheme || getDefaultColorScheme(site.category);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerAddress, setCustomerAddress] = useState("");
@@ -268,9 +270,18 @@ export function CheckoutPanel({
                   z.id as "inside_dhaka" | "sub_dhaka" | "outside_dhaka"
                 )
               }
+              style={
+                deliveryArea === z.id
+                  ? {
+                      backgroundColor: cs.primary,
+                      borderColor: cs.primary,
+                      color: "#FFFFFF",
+                    }
+                  : undefined
+              }
               className={`py-2.5 px-2 rounded-xl border font-bold transition text-center ${
                 deliveryArea === z.id
-                  ? "bg-[#050505] text-white border-[#050505]"
+                  ? "text-white"
                   : "bg-zinc-50 text-zinc-700 border-zinc-200 hover:bg-zinc-100"
               }`}
             >
@@ -419,9 +430,10 @@ export function CheckoutPanel({
       <button
         type="submit"
         disabled={submitting || items.length === 0}
-        className="w-full py-4 rounded-full bg-[#050505] text-white font-semibold text-sm sm:text-base hover:bg-zinc-800 transition flex items-center justify-center gap-2 shadow-xl disabled:opacity-50"
+        style={{ backgroundColor: cs.buttonBg, color: cs.buttonText }}
+        className="w-full py-4 rounded-full font-semibold text-sm sm:text-base hover:opacity-90 transition flex items-center justify-center gap-2 shadow-xl disabled:opacity-50"
       >
-        <CheckCircle2 className="w-5 h-5 text-[#1877F2]" />
+        <CheckCircle2 className="w-5 h-5" />
         <span>
           {submitting
             ? lang === "bn"

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { readDbAsync } from "@/lib/db";
+import { readDbAsync, sanitizePublicSite } from "@/lib/db";
 import { LandingPageView } from "@/components/LandingPageView";
 
 export const dynamic = "force-dynamic";
@@ -19,5 +19,5 @@ export default async function StoreLandingPage({
   );
   if (!lp || lp.status === "archived") return notFound();
 
-  return <LandingPageView site={site} lp={lp} />;
+  return <LandingPageView site={sanitizePublicSite(site)} lp={lp} />;
 }

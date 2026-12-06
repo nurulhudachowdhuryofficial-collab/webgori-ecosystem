@@ -757,10 +757,13 @@ export async function executeZimiCommand(params: {
     };
   }
 
-  // Landing Page creation
+  const wantsAddProduct =
+    /প্রোডাক্ট যোগ|পণ্য যোগ|add product|নতুন প্রোডাক্ট|নতুন পণ্য/i.test(rawPrompt);
+
+  // Landing Page creation (don't hijack explicit "add product" requests with an image)
   if (
-    Boolean(params.imageUrl) ||
-    /ল্যান্ডিং পেজ|landing page|ফানেল|funnel/i.test(rawPrompt)
+    /ল্যান্ডিং পেজ|landing page|ফানেল|funnel/i.test(rawPrompt) ||
+    (Boolean(params.imageUrl) && !wantsAddProduct)
   ) {
     const detectedPrice =
       parseBengaliOrEnglishNumber(rawPrompt) ||
@@ -789,6 +792,24 @@ export async function executeZimiCommand(params: {
       updatedSite: site,
       engineUsed: "smart_engine",
     };
+  }
+
+  // Full Website Rebuild FIRST so subsequent color/theme requests are NOT overwritten
+  if (
+    /ওয়েবসাইট বানাও|ওয়েবসাইট বানাও|স্টোর বানাও|সাইট বানাও|build.*website|build.*store|create.*website|create.*store/i.test(
+      rawPrompt
+    )
+  ) {
+    const matchedCat =
+      CATEGORY_KEYWORDS.find((ck) =>
+        ck.keywords.some((kw) => lower.includes(kw))
+      ) || CATEGORY_KEYWORDS[5];
+    const nameMatch = rawPrompt.match(/(?:নামে|called|named)\s+([^\s,.]+)/i);
+    const out = runToolCall(site, "build_website", {
+      category: matchedCat.id,
+      brandName: nameMatch?.[1],
+    });
+    actionsExecuted.push(out.summary);
   }
 
   // Color Theme / Brand Color Switching
@@ -828,28 +849,8 @@ export async function executeZimiCommand(params: {
     }
   }
 
-  // Full Website Rebuild
-  if (
-    /ওয়েবসাইট বানাও|ওয়েবসাইট বানাও|স্টোর বানাও|সাইট বানাও|build.*website|build.*store|create.*website|create.*store/i.test(
-      rawPrompt
-    )
-  ) {
-    const matchedCat =
-      CATEGORY_KEYWORDS.find((ck) =>
-        ck.keywords.some((kw) => lower.includes(kw))
-      ) || CATEGORY_KEYWORDS[5];
-    const nameMatch = rawPrompt.match(/(?:নামে|called|named)\s+([^\s,.]+)/i);
-    const out = runToolCall(site, "build_website", {
-      category: matchedCat.id,
-      brandName: nameMatch?.[1],
-    });
-    actionsExecuted.push(out.summary);
-  }
-
   // Add Product
-  if (
-    /প্রোডাক্ট যোগ|পণ্য যোগ|add product|নতুন প্রোডাক্ট|নতুন পণ্য/i.test(rawPrompt)
-  ) {
+  if (wantsAddProduct) {
     const price = parseBengaliOrEnglishNumber(rawPrompt) || 1290;
     const cleanedName =
       rawPrompt

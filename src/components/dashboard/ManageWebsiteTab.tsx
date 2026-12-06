@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -52,11 +52,17 @@ export function ManageWebsiteTab({
     "colors" | "themes" | "products" | "landing" | "payment_guard" | "info"
   >("colors");
 
-  // Full Brand Color Scheme State
+  // Full Brand Color Scheme State (stays synced if Zimi AI updates colors)
   const [colors, setColors] = useState<BrandColorScheme>(
     site.colorScheme || getDefaultColorScheme(site.category)
   );
   const [savingColors, setSavingColors] = useState(false);
+
+  useEffect(() => {
+    if (site.colorScheme) {
+      setColors(site.colorScheme);
+    }
+  }, [site.colorScheme]);
 
   // Client Payment & Fake-Order Guard State
   const [payCod, setPayCod] = useState(site.paymentMethods.cod);

@@ -189,6 +189,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (payment.status !== "pending") {
+      return NextResponse.json(
+        { error: "এই পেমেন্ট রিকোয়েস্টটি ইতিমধ্যেই যাচাই করা হয়ে গেছে।" },
+        { status: 409 }
+      );
+    }
+
     payment.status = "approved";
     payment.reviewedAt = new Date().toISOString();
     payment.adminNote = String(body.adminNote || "অনুমোদিত ও প্ল্যান চালু করা হয়েছে");
@@ -244,6 +251,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "পেমেন্ট রিকোয়েস্ট পাওয়া যায়নি।" },
         { status: 404 }
+      );
+    }
+
+    if (payment.status !== "pending") {
+      return NextResponse.json(
+        { error: "এই পেমেন্ট রিকোয়েস্টটি ইতিমধ্যেই যাচাই করা হয়ে গেছে।" },
+        { status: 409 }
       );
     }
 

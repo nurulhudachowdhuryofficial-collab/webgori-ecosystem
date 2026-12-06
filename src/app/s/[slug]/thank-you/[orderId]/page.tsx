@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { readDbAsync } from "@/lib/db";
+import { readDbAsync, sanitizePublicSite } from "@/lib/db";
 import { ThankYouView } from "@/components/ThankYouView";
 
 export const dynamic = "force-dynamic";
@@ -19,5 +19,5 @@ export default async function StoreThankYouPage({
   );
   if (!order) return notFound();
 
-  return <ThankYouView site={site} initialOrder={order} />;
+  return <ThankYouView site={sanitizePublicSite(site)} initialOrder={order} />;
 }

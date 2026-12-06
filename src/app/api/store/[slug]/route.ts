@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readDbAsync, writeDbAsync } from "@/lib/db";
+import { readDbAsync, sanitizePublicSite, writeDbAsync } from "@/lib/db";
 import { evaluateOrderRisk, normalizeBdPhone } from "@/lib/fraud-engine";
 import { buildFirstOrderEmailHtml, sendSystemEmail } from "@/lib/mailer";
 import { generateCustomerInboxReply } from "@/lib/zimi-ai";
@@ -68,7 +68,7 @@ export async function GET(
     }
   }
 
-  return NextResponse.json({ site });
+  return NextResponse.json({ site: sanitizePublicSite(site) });
 }
 
 export async function POST(

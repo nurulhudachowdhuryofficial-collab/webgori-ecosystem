@@ -281,7 +281,9 @@ export function ensureDbDefaults(db: WebgoriDatabase): WebgoriDatabase {
     db.users.unshift(admin);
   } else {
     admin.role = "super_admin";
-    admin.planId = "elite";
+    if (!admin.planId) {
+      admin.planId = "elite";
+    }
     admin.suspended = false;
   }
 
@@ -424,6 +426,32 @@ export async function writeDbAsync(db: WebgoriDatabase): Promise<void> {
   if (isCloudDbConfigured()) {
     await saveToSupabase(normalized);
   }
+}
+
+export function sanitizePublicSite(
+  site: WebgoriDatabase["sites"][number]
+): WebgoriDatabase["sites"][number] {
+  return {
+    ...site,
+    orders: [],
+    incompleteOrders: [],
+    inbox: [],
+    visits: [],
+    notifications: [],
+    aiConfig: {
+      ...site.aiConfig,
+      geminiApiKey: undefined,
+      groqApiKey: undefined,
+      knowledgeSources: [],
+    },
+    marketing: {
+      ...site.marketing,
+      metaCapiToken: "",
+      ga4ApiSecret: "",
+      tiktokAccessToken: "",
+      eventLogs: [],
+    },
+  };
 }
 
 export { normalizeSlug } from "./slug";

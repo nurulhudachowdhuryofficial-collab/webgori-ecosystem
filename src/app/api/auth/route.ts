@@ -219,6 +219,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (user.role === "super_admin") {
+      return NextResponse.json(
+        {
+          error:
+            "নিরাপত্তার স্বার্থে সুপার অ্যাডমিন পাসওয়ার্ড পাবলিক ফর্ম থেকে রিসেট করা যাবে না। অনুগ্রহ করে Vercel Environment Variable (SUPER_ADMIN_PASSWORD) থেকে পরিবর্তন করুন।",
+        },
+        { status: 403 }
+      );
+    }
+
     const { rawToken, tokenHash } = generateResetToken();
     user.resetTokenHash = tokenHash;
     user.resetTokenExpiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
@@ -235,7 +245,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       message: "আপনার ইমেইলে পাসওয়ার্ড রিসেট টোকেন পাঠানো হয়েছে।",
-      resetTokenPreview: rawToken,
+      ...(process.env.NODE_ENV !== "production" && !process.env.VERCEL
+        ? { resetTokenPreview: rawToken }
+        : {}),
     });
   }
 

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { readDbAsync } from "@/lib/db";
+import { readDbAsync, sanitizePublicSite } from "@/lib/db";
 import { ProductDetailView } from "@/components/ProductDetailView";
 
 export const dynamic = "force-dynamic";
@@ -19,5 +19,5 @@ export default async function StoreProductPage({
   );
   if (!product) return notFound();
 
-  return <ProductDetailView site={site} product={product} />;
+  return <ProductDetailView site={sanitizePublicSite(site)} product={product} />;
 }

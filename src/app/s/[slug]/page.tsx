@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { readDbAsync } from "@/lib/db";
+import { readDbAsync, sanitizePublicSite } from "@/lib/db";
 import { StorefrontView } from "@/components/StorefrontView";
 
 export const dynamic = "force-dynamic";
@@ -14,5 +14,5 @@ export default async function TenantStorePage({
   const site = db.sites.find((s) => s.slug === slug.toLowerCase());
   if (!site) return notFound();
 
-  return <StorefrontView initialSite={site} />;
+  return <StorefrontView initialSite={sanitizePublicSite(site)} />;
 }
