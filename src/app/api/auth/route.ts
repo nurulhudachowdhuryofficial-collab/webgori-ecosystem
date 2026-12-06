@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { normalizeSlug, readDb, writeDb } from "@/lib/db";
+import { normalizeSlug, readDbAsync, writeDbAsync } from "@/lib/db";
 import {
   generateResetToken,
   getAuthenticatedUser,
@@ -25,7 +25,7 @@ export async function GET() {
   if (!user) {
     return NextResponse.json({ authenticated: false, user: null, site: null });
   }
-  const db = readDb();
+  const db = await readDbAsync();
   const site = db.sites.find((s) => s.ownerId === user.id) || null;
   const emails = db.emails
     .filter((e) => e.toEmail.toLowerCase() === user.email.toLowerCase())
@@ -42,7 +42,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const body = await req.json();
   const action = body.action as string;
-  const db = readDb();
+  const db = await readDbAsync();
 
   if (action === "register") {
     const email = String(body.email || "").toLowerCase().trim();
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
 
     db.users.push(newUser);
     db.sites.push(newSite);
-    writeDb(db);
+    await writeDbAsync(db);
 
     const origin = req.headers.get("origin") || "http://localhost:3000";
     const siteUrl = `${origin}/s/${newSite.slug}`;
@@ -163,6 +163,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "এই ইমেইল দিয়ে কোনো একাউন্ট পাওয়া যায়নি। নির্দিষ্ট নিবন্ধিত ইমেইল দিন।" },
         { status: 401 }
+      );
+    }
+
+    if (user.suspended) {
+      return NextResponse.json(
+        { error: "আপনার একাউন্টটি সাময়িকভাবে স্থগিত করা হয়েছে। অনুগ্রহ করে সাপোর্টে যোগাযোগ করুন।" },
+        { status: 403 }
       );
     }
 
@@ -215,7 +222,7 @@ export async function POST(req: NextRequest) {
     const { rawToken, tokenHash } = generateResetToken();
     user.resetTokenHash = tokenHash;
     user.resetTokenExpiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-    writeDb(db);
+    await writeDbAsync(db);
 
     await sendSystemEmail({
       toEmail: user.email,
@@ -262,7 +269,7 @@ export async function POST(req: NextRequest) {
     user.passwordVersion += 1;
     user.resetTokenHash = null;
     user.resetTokenExpiresAt = null;
-    writeDb(db);
+    await writeDbAsync(db);
 
     return NextResponse.json({
       ok: true,
@@ -284,15 +291,24 @@ export async function POST(req: NextRequest) {
     if (typeof body.customSoundEnabled === "boolean") {
       targetUser.customSoundEnabled = body.customSoundEnabled;
     }
-    writeDb(db);
+    await writeDbAsync(db);
     return NextResponse.json({ ok: true, user: sanitizeUser(targetUser) });
   }
 
   if (action === "upgrade_plan") {
+    if (targetUser.role !== "super_admin") {
+      return NextResponse.json(
+        {
+          error:
+            "প্ল্যান আপগ্রেড করতে দয়া করে bKash / Nagad / ব্যাংক পেমেন্টের মাধ্যমে TrxID জমা দিন।",
+        },
+        { status: 403 }
+      );
+    }
     const nextPlan = body.planId as PlanId;
     if (["trial", "starter", "pro", "elite"].includes(nextPlan)) {
       targetUser.planId = nextPlan;
-      writeDb(db);
+      await writeDbAsync(db);
 
       await sendSystemEmail({
         toEmail: targetUser.email,

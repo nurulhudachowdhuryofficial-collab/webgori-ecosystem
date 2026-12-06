@@ -1,25 +1,38 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Bell,
   Check,
   CreditCard,
   FileSpreadsheet,
   Headphones,
+  HelpCircle,
   Mail,
   MessageSquare,
   Radio,
   Send,
   Volume2,
+  X,
 } from "lucide-react";
-import { PLATFORM_CONFIG, PRICING_PLANS } from "@/lib/presets";
-import { EmailRecord, PlanId, StoreSite } from "@/lib/types";
+import {
+  DEFAULT_PLATFORM_SETTINGS,
+  PLATFORM_CONFIG,
+  PRICING_PLANS,
+} from "@/lib/presets";
+import {
+  EmailRecord,
+  PlanId,
+  PlatformSettings,
+  StoreSite,
+  SubscriptionPaymentRequest,
+} from "@/lib/types";
 import { playWebgoriSound } from "@/lib/sound-engine";
 
 interface Props {
   site: StoreSite;
   userPlan: PlanId;
+  userRole?: "super_admin" | "merchant";
   userEmail: string;
   notificationsEnabled: boolean;
   customSoundEnabled: boolean;
@@ -42,6 +55,7 @@ interface Props {
 export function MarketingAndInboxTab({
   site,
   userPlan,
+  userRole,
   userEmail,
   notificationsEnabled,
   customSoundEnabled,
@@ -56,6 +70,69 @@ export function MarketingAndInboxTab({
   const [subTab, setSubTab] = useState<"marketing" | "inbox" | "settings">(
     initialSubTab
   );
+
+  // Live Platform Billing Settings & Client's Submitted Subscription Payments
+  const [platformSettings, setPlatformSettings] = useState<
+    Omit<PlatformSettings, "globalGeminiApiKey" | "globalGroqApiKey">
+  >(DEFAULT_PLATFORM_SETTINGS);
+  const [myPayments, setMyPayments] = useState<SubscriptionPaymentRequest[]>(
+    []
+  );
+  const [payModalPlan, setPayModalPlan] = useState<PlanId | null>(null);
+  const [payMethod, setPayMethod] = useState<
+    "bkash" | "nagad" | "rocket" | "bank"
+  >("bkash");
+  const [senderNumber, setSenderNumber] = useState("");
+  const [trxId, setTrxId] = useState("");
+  const [payMsg, setPayMsg] = useState("");
+  const [submittingPay, setSubmittingPay] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/billing", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.platformSettings) setPlatformSettings(d.platformSettings);
+        if (d.myPayments) setMyPayments(d.myPayments);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSubmitSubscriptionPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!payModalPlan) return;
+    setSubmittingPay(true);
+    setPayMsg("");
+    try {
+      const res = await fetch("/api/billing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          planId: payModalPlan,
+          paymentMethod: payMethod,
+          senderNumber,
+          trxId,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPayMsg(`⚠️ ${data.error || "পেমেন্ট জমা দেওয়া যায়নি।"}`);
+      } else {
+        playWebgoriSound("milestone_fanfare");
+        setPayMsg(data.message || "✅ পেমেন্ট জমা হয়েছে!");
+        setSenderNumber("");
+        setTrxId("");
+        if (data.payment) {
+          setMyPayments((prev) => [data.payment, ...prev]);
+        }
+        if (data.instantApproved) {
+          await onRefresh();
+          setPayModalPlan(null);
+        }
+      }
+    } finally {
+      setSubmittingPay(false);
+    }
+  };
 
   // Marketing state
   const [metaPixelId, setMetaPixelId] = useState(site.marketing.metaPixelId);
@@ -239,6 +316,13 @@ export function MarketingAndInboxTab({
                 ✓ {savedMsg}
               </div>
             )}
+
+            <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-xs text-blue-950 flex items-start gap-2.5 leading-relaxed">
+              <HelpCircle className="w-4 h-4 text-[#1877F2] shrink-0 mt-0.5" />
+              <div>
+                <strong>এখানে কী বসাবেন এবং কীভাবে কাজ করে:</strong> আপনার Facebook Events Manager থেকে <strong>Pixel ID</strong> ও <strong>CAPI Access Token</strong>, Google Analytics থেকে <strong>GA4 ID (G-...)</strong> অথবা TikTok Pixel ID বসিয়ে সেভ করুন। ক্রেতা আপনার সাইটে ভিজিট, কার্ট বা অর্ডার করলেই ব্রাউজার ও সার্ভার—দুই দিক থেকেই নিখুঁত ডেটা পৌঁছে যাবে, ফলে অ্যাডের খরচ কমবে ও সেলস বাড়বে!
+              </div>
+            </div>
 
             <div className="grid md:grid-cols-3 gap-5">
               {/* Meta */}
@@ -711,7 +795,14 @@ export function MarketingAndInboxTab({
                     <button
                       type="button"
                       disabled={current}
-                      onClick={() => onUpgradePlan(p.id)}
+                      onClick={() => {
+                        if (userRole === "super_admin") {
+                          onUpgradePlan(p.id);
+                        } else if (p.id !== "trial") {
+                          setPayMsg("");
+                          setPayModalPlan(p.id);
+                        }
+                      }}
                       className={`mt-4 w-full py-2 rounded-xl text-xs font-bold ${
                         current
                           ? "bg-[#1877F2] text-white"
@@ -722,15 +813,178 @@ export function MarketingAndInboxTab({
                         <span className="inline-flex items-center gap-1">
                           <Check className="w-3.5 h-3.5" /> সক্রিয় প্ল্যান
                         </span>
+                      ) : userRole === "super_admin" ? (
+                        "ফাউন্ডার ফ্রি সুইচ"
                       ) : (
-                        "এই প্ল্যানে আপগ্রেড করুন"
+                        "bKash / Nagad দিয়ে আপগ্রেড করুন"
                       )}
                     </button>
                   </div>
                 );
               })}
             </div>
+
+            {myPayments.length > 0 && (
+              <div className="pt-4 border-t border-black/10 space-y-2">
+                <div className="text-xs font-extrabold">
+                  আপনার সাম্প্রতিক পেমেন্ট রিকোয়েস্টসমূহ:
+                </div>
+                {myPayments.slice(0, 5).map((mp) => (
+                  <div
+                    key={mp.id}
+                    className="p-3 rounded-2xl bg-white border border-black/10 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  >
+                    <div>
+                      <strong>{mp.planId.toUpperCase()}</strong> • ৳{mp.amountBdt}{" "}
+                      ({mp.paymentMethod.toUpperCase()}) • TrxID:{" "}
+                      <span className="font-mono font-bold">{mp.trxId}</span>
+                    </div>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        mp.status === "approved"
+                          ? "bg-emerald-100 text-emerald-800"
+                          : mp.status === "rejected"
+                          ? "bg-red-100 text-red-700"
+                          : "bg-amber-100 text-amber-900"
+                      }`}
+                    >
+                      {mp.status === "approved"
+                        ? "✅ অনুমোদিত"
+                        : mp.status === "rejected"
+                        ? "❌ বাতিল"
+                        : "⏳ যাচাই চলছে"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
+
+          {/* Subscription Payment Modal (bKash / Nagad / Rocket / Bank) */}
+          {payModalPlan && (
+            <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-white text-[#050505] rounded-3xl w-full max-w-lg p-6 space-y-4 shadow-2xl border border-black/10 max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between border-b border-black/10 pb-3">
+                  <div>
+                    <h4 className="text-lg font-extrabold">
+                      প্ল্যান আপগ্রেড পেমেন্ট (
+                      {PRICING_PLANS.find((x) => x.id === payModalPlan)?.nameBn})
+                    </h4>
+                    <div className="text-xs text-zinc-500">
+                      মোট প্রদেয়:{" "}
+                      <strong className="text-[#1877F2]">
+                        ৳
+                        {
+                          PRICING_PLANS.find((x) => x.id === payModalPlan)
+                            ?.priceBdt
+                        }
+                      </strong>{" "}
+                      / মাস
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPayModalPlan(null)}
+                    className="p-2 rounded-xl hover:bg-zinc-100"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                {/* Founder Payment Numbers Box */}
+                <div className="p-4 rounded-2xl bg-zinc-50 border border-black/10 space-y-2 text-xs">
+                  <div className="font-extrabold text-sm">
+                    নিচের যেকোনো মাধ্যমে টাকা পাঠিয়ে TrxID জমা দিন:
+                  </div>
+                  <div>
+                    🩷 <strong>bKash ({platformSettings.bkashType}):</strong>{" "}
+                    <span className="font-mono font-extrabold text-pink-700">
+                      {platformSettings.bkashNumber}
+                    </span>
+                  </div>
+                  <div>
+                    🧡 <strong>Nagad ({platformSettings.nagadType}):</strong>{" "}
+                    <span className="font-mono font-extrabold text-orange-700">
+                      {platformSettings.nagadNumber}
+                    </span>
+                  </div>
+                  {platformSettings.rocketNumber && (
+                    <div>
+                      💜 <strong>Rocket:</strong>{" "}
+                      <span className="font-mono font-extrabold text-purple-700">
+                        {platformSettings.rocketNumber}
+                      </span>
+                    </div>
+                  )}
+                  {platformSettings.bankAccountNumber && (
+                    <div className="pt-1 border-t border-black/10">
+                      🏦 <strong>ব্যাংক:</strong> {platformSettings.bankName} —{" "}
+                      {platformSettings.bankAccountName} (A/C:{" "}
+                      {platformSettings.bankAccountNumber},{" "}
+                      {platformSettings.bankBranch})
+                    </div>
+                  )}
+                </div>
+
+                <form
+                  onSubmit={handleSubmitSubscriptionPayment}
+                  className="space-y-3"
+                >
+                  <div className="grid grid-cols-4 gap-2">
+                    {(["bkash", "nagad", "rocket", "bank"] as const).map(
+                      (m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setPayMethod(m)}
+                          className={`py-2 rounded-xl text-xs font-extrabold uppercase border transition ${
+                            payMethod === m
+                              ? "bg-[#050505] text-white border-[#050505]"
+                              : "bg-white border-zinc-300 text-zinc-700"
+                          }`}
+                        >
+                          {m}
+                        </button>
+                      )
+                    )}
+                  </div>
+
+                  <input
+                    type="text"
+                    required
+                    value={senderNumber}
+                    onChange={(e) => setSenderNumber(e.target.value)}
+                    placeholder="আপনার যে নাম্বার থেকে টাকা পাঠিয়েছেন (যেমন: 017XXXXXXXX)"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 text-sm"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={trxId}
+                    onChange={(e) => setTrxId(e.target.value)}
+                    placeholder="ট্রানজেকশন আইডি / TrxID (যেমন: BKA89X21P)"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 text-sm font-mono uppercase"
+                  />
+
+                  {payMsg && (
+                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900">
+                      {payMsg}
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={submittingPay}
+                    className="w-full py-3 rounded-2xl bg-[#1877F2] text-white font-extrabold text-sm hover:bg-blue-700 transition"
+                  >
+                    {submittingPay
+                      ? "জমা দেওয়া হচ্ছে..."
+                      : "পেমেন্ট তথ্য ও TrxID জমা দিন ✓"}
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
 
           {/* Automated Emails Sent to User + Dedicated Platform Contact Us */}
           <div className="grid md:grid-cols-12 gap-6">
@@ -770,15 +1024,20 @@ export function MarketingAndInboxTab({
               </p>
               <div className="space-y-2.5 text-xs font-bold">
                 <a
-                  href={`https://wa.me/${PLATFORM_CONFIG.supportWhatsapp.replace(/\D/g, "")}`}
+                  href={`https://wa.me/${(platformSettings.supportWhatsapp || PLATFORM_CONFIG.supportWhatsapp).replace(/\D/g, "")}`}
                   target="_blank"
                   rel="noreferrer"
                   className="block p-3.5 rounded-2xl bg-white/10 hover:bg-white/20 transition"
                 >
-                  💬 WhatsApp সাপোর্ট: {PLATFORM_CONFIG.supportWhatsapp}
+                  💬 WhatsApp সাপোর্ট:{" "}
+                  {platformSettings.supportWhatsapp ||
+                    PLATFORM_CONFIG.supportWhatsapp}
                 </a>
                 <a
-                  href={PLATFORM_CONFIG.supportMessenger}
+                  href={
+                    platformSettings.supportMessenger ||
+                    PLATFORM_CONFIG.supportMessenger
+                  }
                   target="_blank"
                   rel="noreferrer"
                   className="block p-3.5 rounded-2xl bg-white/10 hover:bg-white/20 transition"
@@ -786,10 +1045,12 @@ export function MarketingAndInboxTab({
                   💙 Facebook Messenger চ্যানেল
                 </a>
                 <a
-                  href={`mailto:${PLATFORM_CONFIG.supportEmail}`}
+                  href={`mailto:${platformSettings.supportEmail || PLATFORM_CONFIG.supportEmail}`}
                   className="block p-3.5 rounded-2xl bg-white/10 hover:bg-white/20 transition"
                 >
-                  ✉️ ইমেইল: {PLATFORM_CONFIG.supportEmail}
+                  ✉️ ইমেইল:{" "}
+                  {platformSettings.supportEmail ||
+                    PLATFORM_CONFIG.supportEmail}
                 </a>
               </div>
             </div>

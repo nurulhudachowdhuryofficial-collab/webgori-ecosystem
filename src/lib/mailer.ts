@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { readDb, writeDb } from "./db";
+import { readDbAsync, writeDbAsync } from "./db";
 import { EmailRecord } from "./types";
 
 export async function sendSystemEmail(params: {
@@ -49,10 +49,10 @@ export async function sendSystemEmail(params: {
     createdAt: new Date().toISOString(),
   };
 
-  const db = readDb();
+  const db = await readDbAsync();
   db.emails.unshift(record);
   if (db.emails.length > 200) db.emails = db.emails.slice(0, 200);
-  writeDb(db);
+  await writeDbAsync(db);
 
   return record;
 }

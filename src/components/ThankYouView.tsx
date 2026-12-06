@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Plus, Printer, Sparkles, ArrowRight } from "lucide-react";
 import { Language, Order, Product, StoreSite } from "@/lib/types";
+import { getDefaultColorScheme } from "@/lib/presets";
 import { getThemeTokens } from "@/lib/theme-styles";
 import { LanguageMenu } from "./LanguageMenu";
 import { playWebgoriSound } from "@/lib/sound-engine";
@@ -19,8 +20,9 @@ export function ThankYouView({
   const [lang, setLang] = useState<Language>(site.defaultLanguage || "en");
   const [addingUpsellId, setAddingUpsellId] = useState<string | null>(null);
 
-  // Uses the INDEPENDENT Thank You Page Theme!
+  // Uses the INDEPENDENT Thank You Page Theme + Brand Color Scheme!
   const tokens = getThemeTokens(site.themes.thankYou);
+  const cs = site.colorScheme || getDefaultColorScheme(site.category);
 
   // Determine Post-Purchase Upsell products (e.g. Bought Panjabi -> Suggest Matching Salwar/Pajama!)
   const orderedProductIds = new Set(order.items.map((i) => i.productId));
@@ -65,8 +67,22 @@ export function ThankYouView({
   };
 
   return (
-    <div className={tokens.pageWrap}>
-      <header className={`sticky top-0 z-30 ${tokens.headerWrap}`}>
+    <div
+      className={tokens.pageWrap}
+      style={
+        tokens.isDark
+          ? undefined
+          : { backgroundColor: cs.background, color: cs.text }
+      }
+    >
+      <header
+        className={`sticky top-0 z-30 ${tokens.headerWrap}`}
+        style={
+          tokens.isDark
+            ? undefined
+            : { backgroundColor: cs.headerBg, color: cs.headerText }
+        }
+      >
         <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link href={`/s/${site.slug}`} className="font-extrabold text-lg">
             {site.name}

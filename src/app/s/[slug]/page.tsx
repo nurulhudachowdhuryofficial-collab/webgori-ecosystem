@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { readDb } from "@/lib/db";
+import { readDbAsync } from "@/lib/db";
 import { StorefrontView } from "@/components/StorefrontView";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export default async function TenantStorePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const db = readDb();
+  const db = await readDbAsync();
   const site = db.sites.find((s) => s.slug === slug.toLowerCase());
   if (!site) return notFound();
 

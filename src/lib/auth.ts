@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
-import { readDb } from "./db";
+import { readDbAsync } from "./db";
 import { UserAccount } from "./types";
 
 const SESSION_COOKIE = "webgori_auth_token";
@@ -73,14 +73,21 @@ export async function getAuthenticatedUser(): Promise<UserAccount | null> {
   const session = verifySessionToken(token);
   if (!session) return null;
 
-  const db = readDb();
+  const db = await readDbAsync();
   const user = db.users.find(
     (u) =>
       u.id === session.userId &&
       u.email.toLowerCase() === session.email.toLowerCase() &&
       u.passwordVersion === session.passwordVersion
   );
-  return user || null;
+  if (!user || user.suspended) return null;
+  return user;
+}
+
+export async function getSuperAdminUser(): Promise<UserAccount | null> {
+  const user = await getAuthenticatedUser();
+  if (!user || user.role !== "super_admin") return null;
+  return user;
 }
 
 export function getSessionCookieName(): string {

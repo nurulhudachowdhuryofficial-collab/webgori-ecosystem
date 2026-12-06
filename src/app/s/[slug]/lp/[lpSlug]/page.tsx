@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { readDb } from "@/lib/db";
+import { readDbAsync } from "@/lib/db";
 import { LandingPageView } from "@/components/LandingPageView";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export default async function StoreLandingPage({
   params: Promise<{ slug: string; lpSlug: string }>;
 }) {
   const { slug, lpSlug } = await params;
-  const db = readDb();
+  const db = await readDbAsync();
   const site = db.sites.find((s) => s.slug === slug.toLowerCase());
   if (!site) return notFound();
 

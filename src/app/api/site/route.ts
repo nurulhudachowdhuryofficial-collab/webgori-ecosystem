@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { normalizeSlug, readDb, writeDb } from "@/lib/db";
+import { normalizeSlug, readDbAsync, writeDbAsync } from "@/lib/db";
 import {
   buildUnusedLandingPageEmailHtml,
   sendSystemEmail,
@@ -14,7 +14,7 @@ export async function PATCH(req: NextRequest) {
   }
 
   const body = await req.json();
-  const db = readDb();
+  const db = await readDbAsync();
   const siteIndex = db.sites.findIndex((s) => s.ownerId === user.id);
   if (siteIndex === -1) {
     return NextResponse.json({ error: "ওয়েবসাইট পাওয়া যায়নি।" }, { status: 404 });
@@ -59,7 +59,7 @@ export async function PATCH(req: NextRequest) {
         });
       }
     }
-    writeDb(db);
+    await writeDbAsync(db);
     return NextResponse.json({ ok: true, warnedCount, site });
   }
 
@@ -75,7 +75,7 @@ export async function PATCH(req: NextRequest) {
     site.notifications = site.notifications.map((n) =>
       n.actionLandingPageId === lpId ? { ...n, read: true, actionLabel: undefined } : n
     );
-    writeDb(db);
+    await writeDbAsync(db);
     return NextResponse.json({ ok: true, site });
   }
 
@@ -95,7 +95,7 @@ export async function PATCH(req: NextRequest) {
           : "PF";
       order.trackingCode = `${prefix}-${Math.floor(100000 + Math.random() * 900000)}BD`;
     }
-    writeDb(db);
+    await writeDbAsync(db);
     return NextResponse.json({ ok: true, site });
   }
 
@@ -122,7 +122,7 @@ export async function PATCH(req: NextRequest) {
       id: site.id,
       ownerId: site.ownerId,
     };
-    writeDb(db);
+    await writeDbAsync(db);
   }
 
   return NextResponse.json({ ok: true, site: db.sites[siteIndex] });

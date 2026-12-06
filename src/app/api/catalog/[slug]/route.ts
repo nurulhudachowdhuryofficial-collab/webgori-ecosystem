@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readDb } from "@/lib/db";
+import { readDbAsync } from "@/lib/db";
 
 export async function GET(
   req: NextRequest,
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
-  const db = readDb();
+  const db = await readDbAsync();
   const site = db.sites.find((s) => s.slug === slug.toLowerCase());
   if (!site) {
     return new NextResponse("Store not found", { status: 404 });

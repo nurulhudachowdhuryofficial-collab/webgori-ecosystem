@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { readDb, writeDb } from "@/lib/db";
+import { readDbAsync, writeDbAsync } from "@/lib/db";
 import { PRICING_PLANS } from "@/lib/presets";
 import { executeZimiCommand } from "@/lib/zimi-ai";
 
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
-  const db = readDb();
+  const db = await readDbAsync();
   const siteIndex = db.sites.findIndex((s) => s.ownerId === user.id);
   const dbUser = db.users.find((u) => u.id === user.id)!;
 
@@ -83,14 +83,14 @@ export async function POST(req: NextRequest) {
       lastSyncedAt: new Date().toISOString(),
     });
 
-    writeDb(db);
+    await writeDbAsync(db);
     return NextResponse.json({ ok: true, site });
   }
 
   // Action B: Execute Omnipotent Zimi AI Voice/Text Prompt
   const planMeta =
     PRICING_PLANS.find((p) => p.id === dbUser.planId) || PRICING_PLANS[0];
-  if (dbUser.aiActionsUsed >= planMeta.aiLimit) {
+  if (dbUser.role !== "super_admin" && dbUser.aiActionsUsed >= planMeta.aiLimit) {
     return NextResponse.json(
       {
         error: `আপনার বর্তমান "${planMeta.nameBn}" প্ল্যানের এআই ব্যবহারের সীমা শেষ হয়েছে। আনলিমিটেড এআই ব্যবহারের জন্য প্ল্যান আপগ্রেড করুন।`,
@@ -109,16 +109,18 @@ export async function POST(req: NextRequest) {
     site,
     prompt: prompt || "এই ছবি দিয়ে একটি ল্যান্ডিং পেজ বানিয়ে দাও",
     imageUrl: body.imageUrl,
+    platformSettings: db.platformSettings,
   });
 
   dbUser.aiActionsUsed += 1;
   db.sites[siteIndex] = result.updatedSite;
-  writeDb(db);
+  await writeDbAsync(db);
 
   return NextResponse.json({
     ok: true,
     reply: result.reply,
     actionsExecuted: result.actionsExecuted,
+    engineUsed: result.engineUsed,
     site: result.updatedSite,
     aiActionsUsed: dbUser.aiActionsUsed,
     aiLimit: planMeta.aiLimit,

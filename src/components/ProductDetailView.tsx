@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, ShieldCheck, Truck } from "lucide-react";
 import { Language, Product, StoreSite } from "@/lib/types";
+import { getDefaultColorScheme } from "@/lib/presets";
 import { getThemeTokens } from "@/lib/theme-styles";
 import { LanguageMenu } from "./LanguageMenu";
 import { CheckoutPanel } from "./CheckoutPanel";
@@ -21,8 +22,9 @@ export function ProductDetailView({
     product.variants[0]?.options[0] || ""
   );
 
-  // Uses the INDEPENDENT Product Page Theme!
+  // Uses the INDEPENDENT Product Page Theme + Brand Color Scheme!
   const tokens = getThemeTokens(site.themes.product);
+  const cs = site.colorScheme || getDefaultColorScheme(site.category);
 
   useEffect(() => {
     fetch(`/api/store/${site.slug}`, {
@@ -40,8 +42,22 @@ export function ProductDetailView({
   }, [site.slug, product.slug, product.name]);
 
   return (
-    <div className={tokens.pageWrap}>
-      <header className={`sticky top-0 z-30 ${tokens.headerWrap}`}>
+    <div
+      className={tokens.pageWrap}
+      style={
+        tokens.isDark
+          ? undefined
+          : { backgroundColor: cs.background, color: cs.text }
+      }
+    >
+      <header
+        className={`sticky top-0 z-30 ${tokens.headerWrap}`}
+        style={
+          tokens.isDark
+            ? undefined
+            : { backgroundColor: cs.headerBg, color: cs.headerText }
+        }
+      >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link
             href={`/s/${site.slug}`}

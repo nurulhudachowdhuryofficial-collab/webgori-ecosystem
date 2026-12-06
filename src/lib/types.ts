@@ -227,6 +227,60 @@ export interface InboxThread {
   updatedAt: string;
 }
 
+export interface BrandColorScheme {
+  presetId: string;
+  primary: string;
+  secondary: string;
+  background: string;
+  surface: string;
+  text: string;
+  buttonBg: string;
+  buttonText: string;
+  headerBg: string;
+  headerText: string;
+  footerBg: string;
+  footerText: string;
+}
+
+export interface PlatformSettings {
+  bkashNumber: string;
+  bkashType: "Personal" | "Merchant" | "Agent";
+  nagadNumber: string;
+  nagadType: "Personal" | "Merchant" | "Agent";
+  rocketNumber: string;
+  bankName: string;
+  bankAccountName: string;
+  bankAccountNumber: string;
+  bankBranch: string;
+  sslcommerzStoreId: string;
+  sslcommerzActive: boolean;
+  supportWhatsapp: string;
+  supportMessenger: string;
+  supportEmail: string;
+  apkDownloadUrl: string;
+  globalGeminiApiKey: string;
+  globalGroqApiKey: string;
+}
+
+export interface SubscriptionPaymentRequest {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  userPhone: string;
+  siteSlug: string;
+  siteName: string;
+  planId: PlanId;
+  amountBdt: number;
+  paymentMethod: "bkash" | "nagad" | "rocket" | "bank" | "sslcommerz";
+  senderNumber: string;
+  trxId: string;
+  status: "pending" | "approved" | "rejected";
+  adminNote?: string;
+  createdAt: string;
+  reviewedAt?: string;
+}
+
 export interface EmailRecord {
   id: string;
   toEmail: string;
@@ -237,7 +291,9 @@ export interface EmailRecord {
     | "trial_expiring"
     | "unused_landing_page"
     | "password_reset"
-    | "order_alert";
+    | "order_alert"
+    | "subscription_submitted"
+    | "subscription_approved";
   bodyHtml: string;
   bodyPreview: string;
   sentVia: "smtp" | "system_outbox";
@@ -323,6 +379,7 @@ export interface StoreSite {
     product: ThemeId;
     thankYou: ThemeId;
   };
+  colorScheme?: BrandColorScheme;
   categories: string[];
   products: Product[];
   landingPages: LandingPage[];
@@ -342,6 +399,8 @@ export interface UserAccount {
   name: string;
   email: string;
   phone: string;
+  role?: "super_admin" | "merchant";
+  suspended?: boolean;
   passwordHash: string;
   passwordVersion: number;
   resetTokenHash?: string | null;
@@ -359,4 +418,6 @@ export interface WebgoriDatabase {
   users: UserAccount[];
   sites: StoreSite[];
   emails: EmailRecord[];
+  platformSettings?: PlatformSettings;
+  subscriptionPayments?: SubscriptionPaymentRequest[];
 }

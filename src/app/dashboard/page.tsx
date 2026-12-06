@@ -273,6 +273,14 @@ export default function MerchantDashboardPage() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-2.5">
+            {user.role === "super_admin" && (
+              <Link
+                href="/super-admin"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 text-black text-xs font-extrabold hover:bg-amber-300 transition shadow-sm"
+              >
+                <span>👑 Super Admin</span>
+              </Link>
+            )}
             <Link
               href={`/s/${site.slug}`}
               target="_blank"
@@ -396,6 +404,7 @@ export default function MerchantDashboardPage() {
           <MarketingAndInboxTab
             site={site}
             userPlan={user.planId}
+            userRole={user.role}
             userEmail={user.email}
             notificationsEnabled={user.notificationsEnabled}
             customSoundEnabled={user.customSoundEnabled}

@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readDb, writeDb } from "@/lib/db";
+import { readDbAsync, writeDbAsync } from "@/lib/db";
 import { evaluateOrderRisk, normalizeBdPhone } from "@/lib/fraud-engine";
 import { buildFirstOrderEmailHtml, sendSystemEmail } from "@/lib/mailer";
 import { generateCustomerInboxReply } from "@/lib/zimi-ai";
 import { Order, OrderItem, TrackingEventLog } from "@/lib/types";
 
 function recordServerSideTracking(params: {
-  site: ReturnType<typeof readDb>["sites"][0];
+  site: Awaited<ReturnType<typeof readDbAsync>>["sites"][0];
   eventName: TrackingEventLog["eventName"];
   eventId?: string;
   value?: number;
@@ -51,7 +51,7 @@ export async function GET(
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
-  const db = readDb();
+  const db = await readDbAsync();
   const site = db.sites.find((s) => s.slug === slug.toLowerCase());
   if (!site) {
     return NextResponse.json({ error: "Store not found" }, { status: 404 });
@@ -64,7 +64,7 @@ export async function GET(
       lp.views += 1;
       lp.lastVisitedAt = new Date().toISOString();
       if (lp.status === "warning") lp.status = "active";
-      writeDb(db);
+      await writeDbAsync(db);
     }
   }
 
@@ -79,7 +79,7 @@ export async function POST(
   const body = await req.json();
   const action = body.action as string;
 
-  const db = readDb();
+  const db = await readDbAsync();
   const site = db.sites.find((s) => s.slug === slug.toLowerCase());
   if (!site) {
     return NextResponse.json({ error: "স্টোর পাওয়া যায়নি।" }, { status: 404 });
@@ -120,7 +120,7 @@ export async function POST(
         eventId: body.eventId,
         value: Number(body.total || 0),
       });
-      writeDb(db);
+      await writeDbAsync(db);
     }
     return NextResponse.json({ ok: true });
   }
@@ -281,7 +281,7 @@ export async function POST(
       value: total,
     });
 
-    writeDb(db);
+    await writeDbAsync(db);
 
     // Send First Order Milestone Email to store owner
     const owner = db.users.find((u) => u.id === site.ownerId);
@@ -334,7 +334,7 @@ export async function POST(
         eventName: "Purchase",
         value: upsellProduct.price,
       });
-      writeDb(db);
+      await writeDbAsync(db);
     }
 
     return NextResponse.json({ ok: true, order });
@@ -377,7 +377,7 @@ export async function POST(
         eventId: body.eventId,
       });
     }
-    writeDb(db);
+    await writeDbAsync(db);
     return NextResponse.json({ ok: true });
   }
 
@@ -424,6 +424,7 @@ export async function POST(
       aiReplyText = await generateCustomerInboxReply({
         site,
         customerMessage: text,
+        platformSettings: db.platformSettings,
       });
       thread.messages.push({
         id: `m_${Date.now()}_ai`,
@@ -434,7 +435,7 @@ export async function POST(
       thread.aiHandled = true;
     }
 
-    writeDb(db);
+    await writeDbAsync(db);
     return NextResponse.json({ ok: true, thread, aiReply: aiReplyText });
   }
 

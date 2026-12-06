@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Clock, Star, ShieldCheck } from "lucide-react";
 import { LandingPage, Language, StoreSite } from "@/lib/types";
+import { getDefaultColorScheme } from "@/lib/presets";
 import { LanguageMenu } from "./LanguageMenu";
 import { CheckoutPanel } from "./CheckoutPanel";
 
@@ -28,37 +29,54 @@ export function LandingPageView({
 
   const mins = Math.floor(secondsLeft / 60);
   const secs = secondsLeft % 60;
+  const cs = site.colorScheme || getDefaultColorScheme(site.category);
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA] text-[#050505] subtle-grid">
-      {/* Luxury Urgency Bar */}
-      <div className="bg-[#050505] text-white py-2.5 px-4 text-center text-xs sm:text-sm font-medium flex items-center justify-center gap-2.5">
-        <Clock className="w-4 h-4 text-[#1877F2]" />
+    <div
+      className="min-h-screen transition-colors"
+      style={{ backgroundColor: cs.background, color: cs.text }}
+    >
+      {/* Brand Urgency Bar */}
+      <div
+        className="text-white py-2.5 px-4 text-center text-xs sm:text-sm font-medium flex items-center justify-center gap-2.5"
+        style={{ backgroundColor: cs.primary }}
+      >
+        <Clock className="w-4 h-4 text-white" />
         <span>
           {lang === "bn"
             ? "সীমিত সময়ের কালেক্টরস অফার শেষ হতে বাকি:"
             : "Private Collector's Privilege Ends In:"}{" "}
-          <span className="px-2.5 py-0.5 rounded-md bg-white text-black font-mono font-bold ml-1">
+          <span
+            className="px-2.5 py-0.5 rounded-md font-mono font-bold ml-1 text-white"
+            style={{ backgroundColor: cs.secondary }}
+          >
             {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
           </span>
         </span>
       </div>
 
       {/* Header */}
-      <header className="glass-white border-b border-black/10 sticky top-0 z-30">
+      <header
+        className="border-b border-black/10 sticky top-0 z-30 backdrop-blur-xl"
+        style={{ backgroundColor: cs.headerBg, color: cs.headerText }}
+      >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
           <Link href={`/s/${site.slug}`} className="flex items-baseline gap-2">
             <span className="font-bold text-xl tracking-tight">
               {lang === "bn" ? site.name : site.nameEn}
             </span>
-            <span className="font-cursive-accent text-lg text-[#1877F2]">
-              Atelier
+            <span
+              className="font-cursive-accent text-lg"
+              style={{ color: cs.secondary }}
+            >
+              Official
             </span>
           </Link>
           <div className="flex items-center gap-3">
             <a
               href="#lp-order"
-              className="px-5 py-2.5 rounded-full bg-[#050505] text-white text-xs sm:text-sm font-semibold hover:bg-zinc-800 transition"
+              className="px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold hover:opacity-90 transition"
+              style={{ backgroundColor: cs.buttonBg, color: cs.buttonText }}
             >
               {lang === "bn" ? "এখনই অর্ডার করুন" : "Reserve Yours Now"}
             </a>

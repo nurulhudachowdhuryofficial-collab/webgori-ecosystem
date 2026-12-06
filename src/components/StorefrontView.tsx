@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { Language, OrderItem, Product, StoreSite } from "@/lib/types";
+import { getDefaultColorScheme } from "@/lib/presets";
 import { getThemeTokens } from "@/lib/theme-styles";
 import { LanguageMenu } from "./LanguageMenu";
 import { CheckoutPanel } from "./CheckoutPanel";
@@ -53,6 +54,7 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
   const [sendingChat, setSendingChat] = useState(false);
 
   const tokens = getThemeTokens(site.themes.home);
+  const cs = site.colorScheme || getDefaultColorScheme(site.category);
   const sessionIdRef = useRef<string>("");
   const startTimeRef = useRef<number>(Date.now());
 
@@ -255,24 +257,30 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
 
   return (
     <div
-      className={
-        tokens.isDark
-          ? "bg-[#070709] text-white min-h-screen"
-          : "bg-[#FFFFFF] text-[#0A0A0A] min-h-screen"
-      }
+      className="min-h-screen transition-colors duration-300"
+      style={{
+        backgroundColor: tokens.isDark ? "#070709" : cs.background,
+        color: tokens.isDark ? "#FFFFFF" : cs.text,
+      }}
     >
       {/* 1. Retail Top Offer & Hotline Bar */}
-      <div className="bg-[#050505] text-white text-[11px] sm:text-xs py-2 px-4 border-b border-white/10">
+      <div
+        className="text-white text-[11px] sm:text-xs py-2 px-4 border-b border-white/10"
+        style={{ backgroundColor: cs.primary }}
+      >
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <div className="font-medium">
             🚚 সারাদেশে দ্রুত <strong>Cash on Delivery</strong> • কোড{" "}
-            <span className="px-1.5 py-0.5 rounded bg-[#1877F2] text-white font-bold">
+            <span
+              className="px-1.5 py-0.5 rounded text-white font-bold"
+              style={{ backgroundColor: cs.secondary }}
+            >
               WELCOME10
             </span>{" "}
             দিলেই ১০% ছাড়!
           </div>
-          <div className="hidden sm:flex items-center gap-4 text-zinc-300">
-            <a href={`tel:${site.phone}`} className="hover:text-white">
+          <div className="hidden sm:flex items-center gap-4 opacity-90">
+            <a href={`tel:${site.phone}`} className="hover:underline">
               📞 Hotline: {site.phone}
             </a>
             <span>• ১০০% অরিজিনাল গ্যারান্টি</span>
@@ -282,11 +290,14 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
 
       {/* 2. Authentic Retail Brand Header with Search Bar + Wishlist + Cart */}
       <header
-        className={`sticky top-0 z-30 border-b ${
-          tokens.isDark
-            ? "bg-[#09090D]/95 border-white/10 text-white"
-            : "bg-white/95 border-zinc-200 text-zinc-950"
-        } backdrop-blur-xl`}
+        className="sticky top-0 z-30 border-b backdrop-blur-xl transition-colors"
+        style={{
+          backgroundColor: tokens.isDark ? "rgba(9,9,13,0.95)" : cs.headerBg,
+          color: tokens.isDark ? "#FFFFFF" : cs.headerText,
+          borderColor: tokens.isDark
+            ? "rgba(255,255,255,0.1)"
+            : "rgba(0,0,0,0.08)",
+        }}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">
           {/* Brand Mark */}
@@ -295,11 +306,8 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
             className="flex items-center gap-2.5 shrink-0"
           >
             <div
-              className={`w-10 h-10 rounded-full flex items-center justify-center font-luxury-italic text-xl font-bold ${
-                tokens.isDark
-                  ? "bg-white text-black"
-                  : "bg-[#050505] text-white"
-              }`}
+              className="w-10 h-10 rounded-full flex items-center justify-center font-luxury-italic text-xl font-bold text-white shadow-sm"
+              style={{ backgroundColor: cs.primary }}
             >
               {site.logoText.slice(0, 1).toUpperCase()}
             </div>
@@ -307,7 +315,7 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
               <div className="font-extrabold text-base sm:text-xl tracking-tight leading-none">
                 {lang === "bn" ? site.name : site.nameEn}
               </div>
-              <div className="text-[10px] uppercase tracking-[0.2em] opacity-55 mt-0.5">
+              <div className="text-[10px] uppercase tracking-[0.2em] opacity-65 mt-0.5">
                 Official Brand Store
               </div>
             </div>
@@ -361,17 +369,20 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition ${
-                tokens.isDark
-                  ? "bg-white text-black hover:bg-zinc-200"
-                  : "bg-[#050505] text-white hover:bg-zinc-800"
-              }`}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition hover:opacity-90 shadow-sm"
+              style={{
+                backgroundColor: cs.buttonBg,
+                color: cs.buttonText,
+              }}
             >
               <ShoppingBag className="w-4 h-4" />
               <span>
                 {totalItems > 0 ? `৳${cartSubtotal.toLocaleString()}` : "Bag"}
               </span>
-              <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-[#1877F2] text-white">
+              <span
+                className="px-1.5 py-0.5 text-[10px] rounded-full text-white"
+                style={{ backgroundColor: cs.secondary }}
+              >
                 {totalItems}
               </span>
             </button>
@@ -397,10 +408,13 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
               type="button"
               onClick={() => setSelectedCat("all")}
               className={`px-4 py-1.5 rounded-full shrink-0 transition ${
-                selectedCat === "all"
-                  ? "bg-[#050505] text-white font-bold"
-                  : "hover:bg-black/5 opacity-80"
+                selectedCat === "all" ? "font-bold shadow-sm" : "hover:bg-black/5 opacity-80"
               }`}
+              style={
+                selectedCat === "all"
+                  ? { backgroundColor: cs.primary, color: "#FFFFFF" }
+                  : undefined
+              }
             >
               All Collection ({site.products.length})
             </button>
@@ -415,10 +429,13 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
                     ?.scrollIntoView({ behavior: "smooth" });
                 }}
                 className={`px-4 py-1.5 rounded-full shrink-0 transition ${
-                  selectedCat === cat
-                    ? "bg-[#050505] text-white font-bold"
-                    : "hover:bg-black/5 opacity-80"
+                  selectedCat === cat ? "font-bold shadow-sm" : "hover:bg-black/5 opacity-80"
                 }`}
+                style={
+                  selectedCat === cat
+                    ? { backgroundColor: cs.primary, color: "#FFFFFF" }
+                    : undefined
+                }
               >
                 {cat}
               </button>
@@ -454,10 +471,13 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
                   className="max-w-xl space-y-4"
                 >
                   <div className="inline-flex items-center gap-2">
-                    <span className="px-3 py-1 rounded-full bg-[#1877F2] text-white text-[11px] font-bold tracking-wider">
+                    <span
+                      className="px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-wider"
+                      style={{ backgroundColor: cs.secondary }}
+                    >
                       {activeSlide.offerBadge}
                     </span>
-                    <span className="text-xs uppercase tracking-[0.2em] text-zinc-300 font-semibold">
+                    <span className="text-xs uppercase tracking-[0.2em] text-zinc-200 font-semibold">
                       {activeSlide.tag}
                     </span>
                   </div>
@@ -473,7 +493,11 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
                   <div className="pt-2 flex flex-wrap gap-3">
                     <a
                       href="#catalog"
-                      className="px-7 py-3.5 rounded-full bg-white text-black font-bold text-xs sm:text-sm hover:bg-zinc-200 transition shadow-lg"
+                      className="px-7 py-3.5 rounded-full font-bold text-xs sm:text-sm hover:opacity-90 transition shadow-lg"
+                      style={{
+                        backgroundColor: cs.buttonBg,
+                        color: cs.buttonText,
+                      }}
                     >
                       {activeSlide.cta} →
                     </a>
@@ -593,7 +617,12 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
 
       {/* 6. Flash Deal Banner Strip */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
-        <div className="rounded-2xl bg-gradient-to-r from-[#050505] via-zinc-900 to-[#050505] text-white px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div
+          className="rounded-2xl text-white px-6 py-4 flex flex-wrap items-center justify-between gap-4 shadow-md"
+          style={{
+            background: `linear-gradient(90deg, ${cs.footerBg}, ${cs.primary}, ${cs.footerBg})`,
+          }}
+        >
           <div className="flex items-center gap-3">
             <span className="px-3 py-1 rounded-full bg-red-500 text-white text-xs font-extrabold animate-pulse">
               ⚡ FLASH DEAL
@@ -690,7 +719,10 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
                         </span>
                       )}
                       {prod.badge && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-black/85 text-white text-[10px] font-bold">
+                        <span
+                          className="px-2.5 py-0.5 rounded-full text-white text-[10px] font-bold"
+                          style={{ backgroundColor: cs.primary }}
+                        >
                           {prod.badge}
                         </span>
                       )}
@@ -772,11 +804,11 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
                   <button
                     type="button"
                     onClick={() => addToCart(prod, true)}
-                    className={`flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${
-                      tokens.isDark
-                        ? "bg-white text-black hover:bg-zinc-200"
-                        : "bg-[#050505] text-white hover:bg-[#1877F2]"
-                    }`}
+                    className="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition hover:opacity-90 shadow-sm"
+                    style={{
+                      backgroundColor: cs.buttonBg,
+                      color: cs.buttonText,
+                    }}
                   >
                     {lang === "bn" ? "অর্ডার করুন" : "Order Now"}
                   </button>
@@ -821,7 +853,10 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
             const Icon = item.icon;
             return (
               <div key={i} className="flex items-start gap-3.5">
-                <div className="w-10 h-10 rounded-2xl bg-[#050505] text-white flex items-center justify-center shrink-0">
+                <div
+                  className="w-10 h-10 rounded-2xl text-white flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: cs.primary }}
+                >
                   <Icon className="w-5 h-5" />
                 </div>
                 <div>
@@ -836,11 +871,11 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
 
       {/* 9. Full Multi-Column E-Commerce Brand Footer */}
       <footer
-        className={`mt-8 border-t ${
-          tokens.isDark
-            ? "bg-[#050507] border-white/10 text-zinc-300"
-            : "bg-[#08080A] border-black text-zinc-300"
-        } py-14`}
+        className="mt-8 border-t border-white/10 py-14"
+        style={{
+          backgroundColor: cs.footerBg,
+          color: cs.footerText,
+        }}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-8 text-sm">
           <div className="space-y-3">

@@ -5,18 +5,32 @@ import Link from "next/link";
 import {
   AlertCircle,
   Check,
+  CreditCard,
   ExternalLink,
+  HelpCircle,
   ImagePlus,
   Layers,
+  Paintbrush,
   Palette,
   Plus,
   Settings2,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { THEME_CATALOG } from "@/lib/presets";
-import { LandingPage, Product, StoreSite, ThemeId } from "@/lib/types";
+import {
+  COLOR_THEME_PACKS,
+  getDefaultColorScheme,
+  THEME_CATALOG,
+} from "@/lib/presets";
+import {
+  BrandColorScheme,
+  LandingPage,
+  Product,
+  StoreSite,
+  ThemeId,
+} from "@/lib/types";
 import { normalizeSlug } from "@/lib/slug";
 
 interface Props {
@@ -35,8 +49,38 @@ export function ManageWebsiteTab({
   onAiCreateLandingPage,
 }: Props) {
   const [subTab, setSubTab] = useState<
-    "themes" | "products" | "landing" | "info"
-  >("themes");
+    "colors" | "themes" | "products" | "landing" | "payment_guard" | "info"
+  >("colors");
+
+  // Full Brand Color Scheme State
+  const [colors, setColors] = useState<BrandColorScheme>(
+    site.colorScheme || getDefaultColorScheme(site.category)
+  );
+  const [savingColors, setSavingColors] = useState(false);
+
+  // Client Payment & Fake-Order Guard State
+  const [payCod, setPayCod] = useState(site.paymentMethods.cod);
+  const [payAdvance, setPayAdvance] = useState(
+    site.paymentMethods.advanceDeliveryOnly
+  );
+  const [payBkash, setPayBkash] = useState(site.paymentMethods.bkash);
+  const [payBkashNum, setPayBkashNum] = useState(site.paymentMethods.bkashNumber);
+  const [payNagad, setPayNagad] = useState(site.paymentMethods.nagad);
+  const [payNagadNum, setPayNagadNum] = useState(site.paymentMethods.nagadNumber);
+  const [paySsl, setPaySsl] = useState(site.paymentMethods.sslcommerz);
+  const [guardEnabled, setGuardEnabled] = useState(
+    site.antiFakeOrderConfig.enabled
+  );
+  const [guardCourierRatio, setGuardCourierRatio] = useState(
+    site.antiFakeOrderConfig.courierRatioCheck
+  );
+  const [guardMinSuccess, setGuardMinSuccess] = useState(
+    String(site.antiFakeOrderConfig.minCourierSuccessPercent)
+  );
+  const [guardVelocity, setGuardVelocity] = useState(
+    String(site.antiFakeOrderConfig.velocityLimitPerHour)
+  );
+  const [savingPaymentGuard, setSavingPaymentGuard] = useState(false);
 
   // New Product Form State
   const [prodName, setProdName] = useState("");
@@ -229,10 +273,12 @@ export function ManageWebsiteTab({
       {/* Sub-Navigation Pills */}
       <div className="flex flex-wrap gap-2">
         {[
-          { id: "themes", label: "৮টি স্পেশাল থিম", icon: Palette },
+          { id: "colors", label: "কালার ও ১৫টি থিম প্যাক", icon: Paintbrush },
+          { id: "themes", label: "৮টি পেজ লেআউট", icon: Palette },
           { id: "products", label: "পণ্য ও ক্যাটাগরি", icon: ShoppingBag },
-          { id: "landing", label: "আনলিমিটেড ল্যান্ডিং পেজ", icon: Layers },
-          { id: "info", label: "ব্যানার ও ওয়েবসাইট তথ্য", icon: Settings2 },
+          { id: "landing", label: "ল্যান্ডিং পেজ", icon: Layers },
+          { id: "payment_guard", label: "পেমেন্ট ও ফেক-অর্ডার গার্ড", icon: ShieldCheck },
+          { id: "info", label: "ব্যানার, ডোমেইন ও তথ্য", icon: Settings2 },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = subTab === tab.id;
@@ -241,7 +287,15 @@ export function ManageWebsiteTab({
               key={tab.id}
               type="button"
               onClick={() =>
-                setSubTab(tab.id as "themes" | "products" | "landing" | "info")
+                setSubTab(
+                  tab.id as
+                    | "colors"
+                    | "themes"
+                    | "products"
+                    | "landing"
+                    | "payment_guard"
+                    | "info"
+                )
               }
               className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition ${
                 active
@@ -255,6 +309,366 @@ export function ManageWebsiteTab({
           );
         })}
       </div>
+
+      {/* 0. Full Brand Color Customizer + 15 Ready-Made Color Theme Packs */}
+      {subTab === "colors" && (
+        <div className="space-y-6">
+          <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-xs text-blue-950 flex items-start gap-2.5">
+            <HelpCircle className="w-4 h-4 text-[#1877F2] shrink-0 mt-0.5" />
+            <div>
+              <strong>এখানে কী করবেন:</strong> আপনার ওয়েবসাইটের কালার নিজের ব্র্যান্ড অনুযায়ী ১ ক্লিকে বদলান! নিচে ১৫টি রেডিমেড প্রিমিয়াম কালার প্যাক আছে অথবা কালার পিকার দিয়ে Primary, Secondary, Background, Button, Header এবং Footer-এর রং নিজের ইচ্ছামতো বেছে নিন। চাইলে Zimi AI-কে মুখে বলেও কালার বদলাতে পারবেন!
+            </div>
+          </div>
+
+          {/* Live Mini Preview Strip */}
+          <div
+            className="rounded-3xl p-5 border border-black/10 shadow-sm space-y-3"
+            style={{ backgroundColor: colors.background, color: colors.text }}
+          >
+            <div
+              className="rounded-2xl px-4 py-3 flex items-center justify-between border border-black/10"
+              style={{
+                backgroundColor: colors.headerBg,
+                color: colors.headerText,
+              }}
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  className="w-7 h-7 rounded-full text-white text-xs font-extrabold flex items-center justify-center"
+                  style={{ backgroundColor: colors.primary }}
+                >
+                  {site.logoText.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="font-extrabold text-sm">{site.name}</span>
+              </div>
+              <span
+                className="px-3 py-1 rounded-full text-[11px] font-bold"
+                style={{
+                  backgroundColor: colors.buttonBg,
+                  color: colors.buttonText,
+                }}
+              >
+                অর্ডার করুন →
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
+              <span className="font-bold">
+                লাইভ কালার প্রিভিউ —{" "}
+                <span style={{ color: colors.secondary }}>অফার ব্যাজ ও হাইলাইট</span>
+              </span>
+              <span
+                className="px-3 py-1 rounded-lg text-[11px] font-bold"
+                style={{
+                  backgroundColor: colors.footerBg,
+                  color: colors.footerText,
+                }}
+              >
+                ফুটার প্রিভিউ
+              </span>
+            </div>
+          </div>
+
+          {/* 15 Ready-Made 1-Click Color Theme Packs */}
+          <div className="glass-white rounded-3xl p-6 space-y-4">
+            <div>
+              <h3 className="text-lg font-extrabold">
+                ১৫টি রেডিমেড কালার থিম প্যাক (১ ক্লিকে বদলান)
+              </h3>
+              <p className="text-xs text-zinc-500">
+                আপনার ব্যবসার ধরন অনুযায়ী যেকোনো কালার প্যাকে ক্লিক করলেই সাথে সাথে লাইভ ওয়েবসাইটে সেট হয়ে যাবে!
+              </p>
+            </div>
+
+            <div className="grid sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {COLOR_THEME_PACKS.map((pack) => {
+                const selected = colors.presetId === pack.id;
+                return (
+                  <button
+                    key={pack.id}
+                    type="button"
+                    onClick={async () => {
+                      const next = { ...pack.colors };
+                      setColors(next);
+                      await onUpdateSite({ colorScheme: next });
+                    }}
+                    className={`text-left p-3.5 rounded-2xl border-2 transition ${
+                      selected
+                        ? "border-[#1877F2] bg-white shadow-md"
+                        : "border-black/10 bg-white/80 hover:border-black/30"
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 mb-2.5">
+                      <span
+                        className="w-6 h-6 rounded-full border border-black/10"
+                        style={{ backgroundColor: pack.colors.primary }}
+                      />
+                      <span
+                        className="w-6 h-6 rounded-full border border-black/10"
+                        style={{ backgroundColor: pack.colors.secondary }}
+                      />
+                      <span
+                        className="w-6 h-6 rounded-full border border-black/10"
+                        style={{ backgroundColor: pack.colors.background }}
+                      />
+                      <span
+                        className="w-6 h-6 rounded-full border border-black/10"
+                        style={{ backgroundColor: pack.colors.footerBg }}
+                      />
+                    </div>
+                    <div className="font-extrabold text-xs text-[#050505] leading-snug">
+                      {pack.nameBn}
+                    </div>
+                    <div className="text-[10px] text-zinc-500 mt-0.5 line-clamp-1">
+                      {pack.bestForBn}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Full Custom Color Pickers */}
+          <div className="glass-white rounded-3xl p-6 space-y-4">
+            <h3 className="text-lg font-extrabold">
+              কাস্টম কালার এডিটর (নিজের ইচ্ছামতো প্রতিটি অংশের রং বেছে নিন)
+            </h3>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+              {(
+                [
+                  { key: "primary", label: "Primary Color (মূল রং)" },
+                  { key: "secondary", label: "Secondary Color (অফার/ব্যাজ)" },
+                  { key: "background", label: "Background (ব্যাকগ্রাউন্ড)" },
+                  { key: "buttonBg", label: "Button Color (বাটন রং)" },
+                  { key: "headerBg", label: "Header Color (হেডার)" },
+                  { key: "footerBg", label: "Footer Color (ফুটার)" },
+                ] as { key: keyof BrandColorScheme; label: string }[]
+              ).map((item) => (
+                <label
+                  key={item.key}
+                  className="p-3 rounded-2xl bg-white border border-black/10 space-y-2 cursor-pointer"
+                >
+                  <div className="text-[11px] font-bold text-zinc-700">
+                    {item.label}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={String(colors[item.key])}
+                      onChange={(e) =>
+                        setColors({
+                          ...colors,
+                          presetId: "custom",
+                          [item.key]: e.target.value,
+                        })
+                      }
+                      className="w-9 h-9 rounded-lg border-0 cursor-pointer"
+                    />
+                    <span className="text-[11px] font-mono font-bold text-zinc-600">
+                      {String(colors[item.key]).toUpperCase()}
+                    </span>
+                  </div>
+                </label>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              disabled={savingColors}
+              onClick={async () => {
+                setSavingColors(true);
+                try {
+                  await onUpdateSite({ colorScheme: colors });
+                } finally {
+                  setSavingColors(false);
+                }
+              }}
+              className="px-6 py-3 rounded-2xl bg-[#050505] text-white text-sm font-extrabold hover:bg-zinc-800 transition"
+            >
+              {savingColors
+                ? "কালার সেভ হচ্ছে..."
+                : "কাস্টম কালার লাইভ ওয়েবসাইটে সেভ করুন ✓"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 3.5 Client Payment & Smart Fake-Order Guard Setup */}
+      {subTab === "payment_guard" && (
+        <div className="space-y-6">
+          <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-xs text-blue-950 flex items-start gap-2.5">
+            <HelpCircle className="w-4 h-4 text-[#1877F2] shrink-0 mt-0.5" />
+            <div>
+              <strong>এখানে কী বসাবেন এবং কীভাবে কাজ করে:</strong> আপনার ক্রেতারা অর্ডার করার সময় কীভাবে টাকা দেবে (ক্যাশ অন ডেলিভারি, আপনার বিকাশ/নগদ নাম্বার বা SSLCommerz) তা এখান থেকে চালু করুন। নিচে স্মার্ট ফেক-অর্ডার গার্ড চালু থাকলে ভুয়া অর্ডার অটোমেটিক শনাক্ত হয়ে ব্লক হবে এবং আসল ক্রেতারা কোনো OTP ঝামেলা ছাড়াই অর্ডার করতে পারবে!
+            </div>
+          </div>
+
+          <div className="glass-white rounded-3xl p-6 space-y-5">
+            <h3 className="text-lg font-extrabold flex items-center gap-2">
+              <CreditCard className="w-5 h-5 text-[#1877F2]" />
+              <span>আপনার স্টোরের পেমেন্ট মাধ্যম (bKash / Nagad / COD / SSLCommerz)</span>
+            </h3>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <label className="p-3.5 rounded-2xl bg-white border border-black/10 flex items-center gap-2.5 text-xs font-bold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={payCod}
+                  onChange={(e) => setPayCod(e.target.checked)}
+                />
+                <span>💵 Cash on Delivery (হাতে পেয়ে টাকা)</span>
+              </label>
+
+              <label className="p-3.5 rounded-2xl bg-white border border-black/10 flex items-center gap-2.5 text-xs font-bold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={payAdvance}
+                  onChange={(e) => setPayAdvance(e.target.checked)}
+                />
+                <span>🚚 শুধু ডেলিভারি চার্জ অগ্রিম</span>
+              </label>
+
+              <label className="p-3.5 rounded-2xl bg-white border border-black/10 flex items-center gap-2.5 text-xs font-bold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={paySsl}
+                  onChange={(e) => setPaySsl(e.target.checked)}
+                />
+                <span>🏦 SSLCommerz (কার্ড/মোবাইল ব্যাংকিং)</span>
+              </label>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="p-4 rounded-2xl bg-pink-50/70 border border-pink-200 space-y-2">
+                <label className="flex items-center gap-2 text-xs font-extrabold text-pink-900 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={payBkash}
+                    onChange={(e) => setPayBkash(e.target.checked)}
+                  />
+                  <span>🩷 আমার bKash নাম্বার চালু করুন</span>
+                </label>
+                <input
+                  type="text"
+                  value={payBkashNum}
+                  onChange={(e) => setPayBkashNum(e.target.value)}
+                  placeholder="01XXXXXXXXX"
+                  className="w-full px-3 py-2 rounded-xl border border-pink-300 bg-white text-sm font-bold"
+                />
+              </div>
+
+              <div className="p-4 rounded-2xl bg-orange-50/70 border border-orange-200 space-y-2">
+                <label className="flex items-center gap-2 text-xs font-extrabold text-orange-900 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={payNagad}
+                    onChange={(e) => setPayNagad(e.target.checked)}
+                  />
+                  <span>🧡 আমার Nagad নাম্বার চালু করুন</span>
+                </label>
+                <input
+                  type="text"
+                  value={payNagadNum}
+                  onChange={(e) => setPayNagadNum(e.target.value)}
+                  placeholder="01XXXXXXXXX"
+                  className="w-full px-3 py-2 rounded-xl border border-orange-300 bg-white text-sm font-bold"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="glass-white rounded-3xl p-6 space-y-5">
+            <h3 className="text-lg font-extrabold flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-emerald-600" />
+              <span>স্মার্ট ফেক-অর্ডার গার্ড (Smart Anti-Fake-Order Shield)</span>
+            </h3>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <label className="p-3.5 rounded-2xl bg-white border border-black/10 flex items-center gap-2.5 text-xs font-bold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={guardEnabled}
+                  onChange={(e) => setGuardEnabled(e.target.checked)}
+                />
+                <span>🛡️ ফেক-অর্ডার সুরক্ষা সক্রিয় রাখুন</span>
+              </label>
+
+              <label className="p-3.5 rounded-2xl bg-white border border-black/10 flex items-center gap-2.5 text-xs font-bold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={guardCourierRatio}
+                  onChange={(e) => setGuardCourierRatio(e.target.checked)}
+                />
+                <span>🚚 কুরিয়ার (Steadfast/Pathao/RedX) সাকসেস রেশিও চেক</span>
+              </label>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold mb-1">
+                  ন্যূনতম কুরিয়ার ডেলিভারি সাকসেস রেট (%)
+                </label>
+                <input
+                  type="number"
+                  min={10}
+                  max={100}
+                  value={guardMinSuccess}
+                  onChange={(e) => setGuardMinSuccess(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 text-sm bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">
+                  একই নাম্বার/ডিভাইস থেকে প্রতি ঘণ্টায় সর্বোচ্চ অর্ডার লিমিট
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={guardVelocity}
+                  onChange={(e) => setGuardVelocity(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 text-sm bg-white"
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={savingPaymentGuard}
+              onClick={async () => {
+                setSavingPaymentGuard(true);
+                try {
+                  await onUpdateSite({
+                    paymentMethods: {
+                      cod: payCod,
+                      advanceDeliveryOnly: payAdvance,
+                      bkash: payBkash,
+                      bkashNumber: payBkashNum,
+                      nagad: payNagad,
+                      nagadNumber: payNagadNum,
+                      sslcommerz: paySsl,
+                    },
+                    antiFakeOrderConfig: {
+                      ...site.antiFakeOrderConfig,
+                      enabled: guardEnabled,
+                      courierRatioCheck: guardCourierRatio,
+                      minCourierSuccessPercent: Number(guardMinSuccess) || 65,
+                      velocityLimitPerHour: Number(guardVelocity) || 3,
+                    },
+                  });
+                } finally {
+                  setSavingPaymentGuard(false);
+                }
+              }}
+              className="px-6 py-3 rounded-2xl bg-[#050505] text-white text-sm font-extrabold hover:bg-zinc-800 transition"
+            >
+              {savingPaymentGuard
+                ? "সেভ হচ্ছে..."
+                : "পেমেন্ট ও ফেক-অর্ডার সেটিংস সেভ করুন ✓"}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 1. Independent Multi-Page 8-Theme Selector */}
       {subTab === "themes" && (
