@@ -109,6 +109,7 @@ export async function POST(req: NextRequest) {
     site,
     prompt: prompt || "এই ছবি দিয়ে একটি ল্যান্ডিং পেজ বানিয়ে দাও",
     imageUrl: body.imageUrl,
+    history: Array.isArray(body.history) ? body.history : undefined,
     platformSettings: db.platformSettings,
   });
 

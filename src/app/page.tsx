@@ -92,6 +92,7 @@ export default function WebgoriLandingPage() {
   const [ownerName] = useState("");
   const [siteName, setSiteName] = useState("");
   const [category, setCategory] = useState<BusinessCategory>("ecommerce");
+  const [customBrief, setCustomBrief] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -142,6 +143,7 @@ export default function WebgoriLandingPage() {
           name: ownerName || siteName || "Founder",
           siteName: siteName || "Royal Lifestyle BD",
           category,
+          customBrief,
           email,
           phone,
           password,
@@ -578,6 +580,34 @@ export default function WebgoriLandingPage() {
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-zinc-700 mb-1 flex items-center justify-between">
+                    <span>
+                      {lang === "bn"
+                        ? "Tell me more about what you want (আপনি কেমন ওয়েবসাইট চান?)"
+                        : "Tell me more about what you want"}
+                    </span>
+                    <span className="text-[10px] font-bold text-[#1877F2]">
+                      AI Auto-Tailor
+                    </span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={customBrief}
+                    onChange={(e) => setCustomBrief(e.target.value)}
+                    placeholder={
+                      category === "education"
+                        ? lang === "bn"
+                          ? "যেমন: আমাদের আল-আমিন দাখিল মাদ্রাসার জন্য ভর্তি নোটিশ, শিক্ষক তালিকা ও রুটিনসহ নীল রঙের ওয়েবসাইট চাই..."
+                          : "e.g. Modern website for our high school / madrasa with online admission, notice board & results..."
+                        : lang === "bn"
+                        ? "যেমন: প্রিমিয়াম পাঞ্জাবি ও ঘড়ির দোকান, গ্লাস থিম, অথবা কোনো ওয়েবসাইটের লিংক দিন যার মতো বানাতে চান..."
+                        : "e.g. Minimal luxury watch store with dark emerald palette, or paste a reference URL..."
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-black/12 text-xs sm:text-sm font-medium focus:outline-none focus:border-[#050505] resize-none"
+                  />
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-3">

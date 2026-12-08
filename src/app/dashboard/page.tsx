@@ -282,11 +282,22 @@ export default function MerchantDashboardPage() {
               </Link>
             )}
             <Link
+              href={`/s/${site.slug}?edit=1`}
+              target="_blank"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1877F2] text-white text-xs font-bold hover:bg-blue-600 transition shadow-sm"
+              title="ওয়েবসাইটের যেকোনো লেখায় ক্লিক করে সরাসরি বদলান (Framer Mode)"
+            >
+              <span>✨ Visual Edit</span>
+            </Link>
+            <Link
               href={`/s/${site.slug}`}
               target="_blank"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#050505] text-white text-xs font-bold hover:bg-zinc-800 transition"
+              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-[#050505] text-white text-xs font-bold hover:bg-zinc-800 transition"
             >
-              <span>{lang === "bn" ? "ওয়েবসাইট দেখুন" : "View Live Site"}</span>
+              <span className="hidden sm:inline">
+                {lang === "bn" ? "ওয়েবসাইট দেখুন" : "View Live Site"}
+              </span>
+              <span className="sm:hidden">{lang === "bn" ? "লাইভ" : "Live"}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </Link>
 

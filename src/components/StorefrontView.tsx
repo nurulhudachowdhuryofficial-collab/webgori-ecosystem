@@ -4,11 +4,16 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Bell,
+  BookOpen,
+  Check,
   ChevronLeft,
   ChevronRight,
   Clock,
+  GraduationCap,
   Heart,
   MessageCircle,
+  Pencil,
   Phone,
   RefreshCw,
   Search,
@@ -19,16 +24,137 @@ import {
   Star,
   Trash2,
   Truck,
+  Users,
   X,
 } from "lucide-react";
 import { Language, OrderItem, Product, StoreSite } from "@/lib/types";
-import { getDefaultColorScheme } from "@/lib/presets";
+import {
+  buildDefaultEducationProfile,
+  getDefaultColorScheme,
+} from "@/lib/presets";
 import { getThemeTokens } from "@/lib/theme-styles";
 import { LanguageMenu } from "./LanguageMenu";
 import { CheckoutPanel } from "./CheckoutPanel";
 
-export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
-  const [site] = useState<StoreSite>(initialSite);
+interface InlineEditableProps {
+  value: string;
+  editMode: boolean;
+  onSave: (nextValue: string) => void;
+  className?: string;
+  multiline?: boolean;
+}
+
+function InlineEditable({
+  value,
+  editMode,
+  onSave,
+  className = "",
+  multiline = false,
+}: InlineEditableProps) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+
+  useEffect(() => {
+    setDraft(value);
+  }, [value]);
+
+  if (!editMode) {
+    return <span className={className}>{value}</span>;
+  }
+
+  if (editing) {
+    return (
+      <span
+        className="inline-flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 bg-white text-black p-1.5 rounded-xl shadow-2xl border-2 border-[#1877F2] z-40 relative max-w-full"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {multiline ? (
+          <textarea
+            rows={2}
+            autoFocus
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            className="px-2 py-1 text-xs sm:text-sm font-semibold text-black bg-zinc-50 rounded-lg focus:outline-none min-w-[210px] sm:min-w-[300px]"
+          />
+        ) : (
+          <input
+            type="text"
+            autoFocus
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                setEditing(false);
+                if (draft.trim() && draft.trim() !== value) onSave(draft.trim());
+              }
+              if (e.key === "Escape") {
+                setDraft(value);
+                setEditing(false);
+              }
+            }}
+            className="px-2 py-1 text-xs sm:text-sm font-bold text-black bg-zinc-50 rounded-lg focus:outline-none min-w-[160px] sm:min-w-[240px]"
+          />
+        )}
+        <span className="inline-flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setEditing(false);
+              if (draft.trim() && draft.trim() !== value) onSave(draft.trim());
+            }}
+            className="px-2.5 py-1 rounded-lg bg-[#1877F2] text-white text-[11px] font-bold inline-flex items-center gap-1"
+          >
+            <Check className="w-3 h-3" /> সেভ
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDraft(value);
+              setEditing(false);
+            }}
+            className="p-1 rounded-lg bg-zinc-200 text-zinc-700"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        </span>
+      </span>
+    );
+  }
+
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setEditing(true);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") setEditing(true);
+      }}
+      title="ক্লিক করে সরাসরি এই লেখাটি পরিবর্তন করুন (Framer Edit)"
+      className={`${className} cursor-pointer rounded-lg px-1 -mx-1 outline-2 outline-dashed outline-[#1877F2]/80 hover:bg-[#1877F2]/15 transition inline-flex items-center gap-1.5`}
+    >
+      <span>{value}</span>
+      <Pencil className="w-3 h-3 text-[#1877F2] shrink-0 opacity-90" />
+    </span>
+  );
+}
+
+export function StorefrontView({
+  initialSite,
+  isOwner = false,
+  initialEditMode = false,
+}: {
+  initialSite: StoreSite;
+  isOwner?: boolean;
+  initialEditMode?: boolean;
+}) {
+  const [site, setSite] = useState<StoreSite>(initialSite);
+  const [editMode, setEditMode] = useState<boolean>(initialEditMode);
+  const [savingInline, setSavingInline] = useState(false);
+  const [editToast, setEditToast] = useState("");
   const [lang, setLang] = useState<Language>(site.defaultLanguage || "bn");
   const [selectedCat, setSelectedCat] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -55,8 +181,30 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
 
   const tokens = getThemeTokens(site.themes.home);
   const cs = site.colorScheme || getDefaultColorScheme(site.category);
+  const eduProfile =
+    site.category === "education"
+      ? site.educationProfile || buildDefaultEducationProfile(site.name, site.customBrief)
+      : null;
   const sessionIdRef = useRef<string>("");
   const startTimeRef = useRef<number>(Date.now());
+
+  const saveInlineUpdate = async (updates: Partial<StoreSite>) => {
+    setSite((prev) => ({ ...prev, ...updates }));
+    setSavingInline(true);
+    try {
+      const res = await fetch("/api/site", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ updates }),
+      });
+      if (res.ok) {
+        setEditToast("✅ পরিবর্তন সাথে সাথে লাইভ সেভ হয়েছে!");
+        setTimeout(() => setEditToast(""), 2600);
+      }
+    } finally {
+      setSavingInline(false);
+    }
+  };
 
   // Build 3 dynamic retail campaign banner slides from the brand's catalog
   const heroSlides = [
@@ -257,33 +405,104 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
 
   return (
     <div
-      className="min-h-screen transition-colors duration-300"
+      className="min-h-screen overflow-x-hidden transition-colors duration-300"
       style={{
         backgroundColor: tokens.isDark ? "#070709" : cs.background,
         color: tokens.isDark ? "#FFFFFF" : cs.text,
       }}
     >
-      {/* 1. Retail Top Offer & Hotline Bar */}
+      {/* Framer-Style Visual Inline Editor Bar (Visible Only to Site Owner) */}
+      {isOwner && (
+        <div className="sticky top-0 z-50 bg-[#050507]/95 text-white backdrop-blur-xl border-b border-white/15 px-3 sm:px-5 py-2">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 rounded-full bg-[#1877F2] text-[10px] font-extrabold uppercase tracking-wider">
+                Visual Editor
+              </span>
+              <span className="text-zinc-300 hidden sm:inline">
+                {editMode
+                  ? "যেকোনো লেখা/শব্দে ক্লিক করে সরাসরি পরিবর্তন করুন (Framer Mode)"
+                  : "আপনি আপনার নিজের ওয়েবসাইট দেখছেন"}
+              </span>
+              {savingInline && (
+                <span className="text-emerald-400 font-bold">সেভ হচ্ছে...</span>
+              )}
+              {editToast && (
+                <span className="text-emerald-300 font-bold">{editToast}</span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setEditMode((v) => !v)}
+                className={`px-3 py-1.5 rounded-full font-bold text-[11px] inline-flex items-center gap-1.5 transition ${
+                  editMode
+                    ? "bg-emerald-500 text-black"
+                    : "bg-[#1877F2] text-white"
+                }`}
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>
+                  {editMode ? "Edit Mode: ON (Done)" : "ক্লিক করে এডিট করুন"}
+                </span>
+              </button>
+              <Link
+                href="/dashboard"
+                className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-[11px]"
+              >
+                ড্যাশবোর্ড →
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 1. Retail / Academic Top Offer & Hotline Bar */}
       <div
         className="text-white text-[11px] sm:text-xs py-2 px-4 border-b border-white/10"
         style={{ backgroundColor: cs.primary }}
       >
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="font-medium">
-            🚚 সারাদেশে দ্রুত <strong>Cash on Delivery</strong> • কোড{" "}
-            <span
-              className="px-1.5 py-0.5 rounded text-white font-bold"
-              style={{ backgroundColor: cs.secondary }}
-            >
-              WELCOME10
-            </span>{" "}
-            দিলেই ১০% ছাড়!
-          </div>
+          {eduProfile ? (
+            <div className="font-medium flex items-center gap-2 flex-wrap">
+              <span className="px-2 py-0.5 rounded-full bg-white/20 font-bold text-[10px]">
+                EIIN: {eduProfile.eiinNumber || "109245"}
+              </span>
+              <span>
+                🎓{" "}
+                <InlineEditable
+                  value={eduProfile.admissionHeadline}
+                  editMode={editMode}
+                  onSave={(val) =>
+                    saveInlineUpdate({
+                      educationProfile: {
+                        ...eduProfile,
+                        admissionHeadline: val,
+                      },
+                    })
+                  }
+                />
+              </span>
+            </div>
+          ) : (
+            <div className="font-medium">
+              🚚 সারাদেশে দ্রুত <strong>Cash on Delivery</strong> • কোড{" "}
+              <span
+                className="px-1.5 py-0.5 rounded text-white font-bold"
+                style={{ backgroundColor: cs.secondary }}
+              >
+                WELCOME10
+              </span>{" "}
+              দিলেই ১০% ছাড়!
+            </div>
+          )}
           <div className="hidden sm:flex items-center gap-4 opacity-90">
             <a href={`tel:${site.phone}`} className="hover:underline">
               📞 Hotline: {site.phone}
             </a>
-            <span>• ১০০% অরিজিনাল গ্যারান্টি</span>
+            <span>
+              {eduProfile ? "• সরকারি ও আধুনিক শিক্ষাবোর্ড অনুমোদিত" : "• ১০০% অরিজিনাল গ্যারান্টি"}
+            </span>
           </div>
         </div>
       </div>
@@ -313,10 +532,20 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
             </div>
             <div>
               <div className="font-extrabold text-base sm:text-xl tracking-tight leading-none">
-                {lang === "bn" ? site.name : site.nameEn}
+                <InlineEditable
+                  value={lang === "bn" ? site.name : site.nameEn}
+                  editMode={editMode}
+                  onSave={(val) =>
+                    saveInlineUpdate(
+                      lang === "bn"
+                        ? { name: val, logoText: val }
+                        : { nameEn: val, logoText: val }
+                    )
+                  }
+                />
               </div>
               <div className="text-[10px] uppercase tracking-[0.2em] opacity-65 mt-0.5">
-                Official Brand Store
+                {eduProfile ? "Official Academic Portal" : "Official Brand Store"}
               </div>
             </div>
           </Link>
@@ -482,31 +711,81 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
                     </span>
                   </div>
 
-                  <h1 className="text-3xl sm:text-5xl font-extrabold leading-[1.12] tracking-tight">
-                    {activeSlide.title}
+                  <h1 className="text-2xl sm:text-5xl font-extrabold leading-[1.14] tracking-tight">
+                    {slideIdx === 0 ? (
+                      <InlineEditable
+                        value={activeSlide.title}
+                        editMode={editMode}
+                        onSave={(val) =>
+                          saveInlineUpdate(
+                            lang === "bn"
+                              ? { bannerTitle: val }
+                              : { bannerTitleEn: val }
+                          )
+                        }
+                      />
+                    ) : (
+                      activeSlide.title
+                    )}
                   </h1>
 
-                  <p className="text-xs sm:text-base text-zinc-200 line-clamp-2 leading-relaxed">
-                    {activeSlide.sub}
+                  <p className="text-xs sm:text-base text-zinc-200 line-clamp-3 leading-relaxed">
+                    {slideIdx === 0 ? (
+                      <InlineEditable
+                        value={activeSlide.sub}
+                        editMode={editMode}
+                        multiline
+                        onSave={(val) =>
+                          saveInlineUpdate(
+                            lang === "bn"
+                              ? { bannerSubtitle: val }
+                              : { bannerSubtitleEn: val }
+                          )
+                        }
+                      />
+                    ) : (
+                      activeSlide.sub
+                    )}
                   </p>
 
-                  <div className="pt-2 flex flex-wrap gap-3">
+                  <div className="pt-2 flex flex-wrap gap-2.5 sm:gap-3">
                     <a
                       href="#catalog"
-                      className="px-7 py-3.5 rounded-full font-bold text-xs sm:text-sm hover:opacity-90 transition shadow-lg"
+                      className="px-6 sm:px-7 py-3 sm:py-3.5 rounded-full font-bold text-xs sm:text-sm hover:opacity-90 transition shadow-lg"
                       style={{
                         backgroundColor: cs.buttonBg,
                         color: cs.buttonText,
                       }}
                     >
-                      {activeSlide.cta} →
+                      {slideIdx === 0 ? (
+                        <InlineEditable
+                          value={activeSlide.cta}
+                          editMode={editMode}
+                          onSave={(val) =>
+                            saveInlineUpdate(
+                              lang === "bn"
+                                ? { bannerCta: val }
+                                : { bannerCtaEn: val }
+                            )
+                          }
+                        />
+                      ) : (
+                        activeSlide.cta
+                      )}{" "}
+                      →
                     </a>
                     <a
                       href={`tel:${site.phone}`}
-                      className="px-5 py-3.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-2 hover:bg-white/25 transition"
+                      className="px-4 sm:px-5 py-3 sm:py-3.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-2 hover:bg-white/25 transition"
                     >
                       <Phone className="w-4 h-4" />
-                      <span>Order by Call</span>
+                      <span>
+                        {eduProfile
+                          ? lang === "bn"
+                            ? "অফিস কল করুন"
+                            : "Call Admission Desk"
+                          : "Order by Call"}
+                      </span>
                     </a>
                   </div>
                 </motion.div>
@@ -550,6 +829,185 @@ export function StorefrontView({ initialSite }: { initialSite: StoreSite }) {
           </div>
         </div>
       </section>
+
+      {/* 4.5 Dedicated School, College & Madrasa Academic Hub */}
+      {eduProfile && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-7 pb-4 space-y-6">
+          {/* Mobile-First 4 Academic Stats */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              {
+                label: lang === "bn" ? "মোট শিক্ষার্থী" : "Total Students",
+                val: eduProfile.stats.students,
+                icon: Users,
+              },
+              {
+                label: lang === "bn" ? "অভিজ্ঞ শিক্ষক" : "Faculty Members",
+                val: eduProfile.stats.teachers,
+                icon: GraduationCap,
+              },
+              {
+                label: lang === "bn" ? "বোর্ড পাশের হার" : "Pass Rate",
+                val: eduProfile.stats.passRate,
+                icon: Star,
+              },
+              {
+                label: lang === "bn" ? "গৌরবের ঐতিহ্য" : "Legacy",
+                val: eduProfile.stats.years,
+                icon: BookOpen,
+              },
+            ].map((st) => {
+              const Icon = st.icon;
+              return (
+                <div
+                  key={st.label}
+                  className="p-4 rounded-2xl border shadow-sm flex items-center gap-3"
+                  style={{
+                    backgroundColor: tokens.isDark ? "rgba(255,255,255,0.06)" : cs.surface,
+                    borderColor: tokens.isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)",
+                  }}
+                >
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0"
+                    style={{ backgroundColor: cs.primary }}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-extrabold text-lg sm:text-xl leading-none">
+                      {st.val}
+                    </div>
+                    <div className="text-[11px] opacity-70 mt-1 truncate">
+                      {st.label}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Live Notice Board + Faculty Showcase */}
+          <div className="grid lg:grid-cols-5 gap-5">
+            <div
+              className="lg:col-span-3 p-5 rounded-3xl border shadow-sm space-y-4"
+              style={{
+                backgroundColor: tokens.isDark ? "rgba(255,255,255,0.05)" : cs.surface,
+                borderColor: tokens.isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)",
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div
+                    className="w-8 h-8 rounded-xl flex items-center justify-center text-white"
+                    style={{ backgroundColor: cs.secondary }}
+                  >
+                    <Bell className="w-4 h-4" />
+                  </div>
+                  <h2 className="font-extrabold text-base sm:text-lg">
+                    {lang === "bn" ? "📌 লাইভ নোটিশ বোর্ড" : "📌 Live Notice Board"}
+                  </h2>
+                </div>
+                <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600">
+                  {lang === "bn" ? "আপডেট ২০২৬" : "Updated 2026"}
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                {eduProfile.notices.map((notice, nIdx) => (
+                  <div
+                    key={notice.id}
+                    className="p-3.5 rounded-2xl border transition hover:shadow-sm"
+                    style={{
+                      borderColor: tokens.isDark
+                        ? "rgba(255,255,255,0.1)"
+                        : "rgba(0,0,0,0.07)",
+                      backgroundColor: tokens.isDark
+                        ? "rgba(255,255,255,0.03)"
+                        : "rgba(0,0,0,0.015)",
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span
+                        className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
+                        style={{ backgroundColor: cs.primary }}
+                      >
+                        {notice.badge}
+                      </span>
+                      <span className="text-[11px] opacity-60">{notice.date}</span>
+                    </div>
+                    <div className="font-bold text-xs sm:text-sm leading-snug">
+                      <InlineEditable
+                        value={notice.title}
+                        editMode={editMode}
+                        onSave={(val) => {
+                          const nextNotices = eduProfile.notices.map((n, i) =>
+                            i === nIdx ? { ...n, title: val } : n
+                          );
+                          saveInlineUpdate({
+                            educationProfile: { ...eduProfile, notices: nextNotices },
+                          });
+                        }}
+                      />
+                    </div>
+                    <p className="text-[11px] sm:text-xs opacity-75 mt-1 leading-relaxed">
+                      {notice.details}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Faculty / Teachers Panel */}
+            <div
+              className="lg:col-span-2 p-5 rounded-3xl border shadow-sm space-y-4"
+              style={{
+                backgroundColor: tokens.isDark ? "rgba(255,255,255,0.05)" : cs.surface,
+                borderColor: tokens.isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)",
+              }}
+            >
+              <h2 className="font-extrabold text-base sm:text-lg flex items-center gap-2">
+                <GraduationCap className="w-5 h-5" style={{ color: cs.primary }} />
+                <span>
+                  {lang === "bn" ? "সম্মানিত শিক্ষকমণ্ডলী" : "Honorable Faculty"}
+                </span>
+              </h2>
+              <div className="space-y-3">
+                {eduProfile.teachers.map((t) => (
+                  <div
+                    key={t.id}
+                    className="flex items-center gap-3 p-2.5 rounded-2xl border"
+                    style={{
+                      borderColor: tokens.isDark
+                        ? "rgba(255,255,255,0.1)"
+                        : "rgba(0,0,0,0.07)",
+                    }}
+                  >
+                    <img
+                      src={t.image}
+                      alt={t.name}
+                      className="w-12 h-12 rounded-2xl object-cover shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="font-bold text-xs sm:text-sm truncate">
+                        {t.name}
+                      </div>
+                      <div
+                        className="text-[11px] font-semibold truncate"
+                        style={{ color: cs.primary }}
+                      >
+                        {t.designation}
+                      </div>
+                      <div className="text-[10px] opacity-65 truncate">
+                        {t.subject}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 5. Visual "Shop by Category" Image Row (Real E-Commerce Brand Experience!) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-6">

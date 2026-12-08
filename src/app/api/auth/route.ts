@@ -12,6 +12,7 @@ import {
 import { createNewStoreSite } from "@/lib/presets";
 import { buildWelcomeEmailHtml, sendSystemEmail } from "@/lib/mailer";
 import { BusinessCategory, PlanId, UserAccount } from "@/lib/types";
+import { executeZimiCommand } from "@/lib/zimi-ai";
 
 function sanitizeUser(u: UserAccount) {
   const { passwordHash: _ph, resetTokenHash: _rt, ...safe } = u;
@@ -51,6 +52,7 @@ export async function POST(req: NextRequest) {
     const name = String(body.name || "").trim() || "স্টোর ওনার";
     const siteName = String(body.siteName || "").trim() || `${name} স্টোর`;
     const category = (body.category as BusinessCategory) || "ecommerce";
+    const customBrief = String(body.customBrief || "").trim();
 
     if (!email || !email.includes("@")) {
       return NextResponse.json(
@@ -104,14 +106,34 @@ export async function POST(req: NextRequest) {
       baseSlug = `${baseSlug}-${Math.random().toString(36).slice(2, 5)}`;
     }
 
-    const newSite = createNewStoreSite({
+    let newSite = createNewStoreSite({
       ownerId: userId,
       name: siteName,
       slug: baseSlug,
       category,
       email,
       phone,
+      customBrief,
     });
+
+    if (customBrief.length >= 6) {
+      try {
+        const aiTailored = await executeZimiCommand({
+          site: newSite,
+          prompt: `আমার ওয়েবসাইটের নাম "${siteName}" (ক্যাটাগরি: ${category})। আমি যেমনটা চাই: ${customBrief}`,
+          platformSettings: db.platformSettings,
+        });
+        newSite = {
+          ...aiTailored.updatedSite,
+          id: newSite.id,
+          ownerId: newSite.ownerId,
+          slug: newSite.slug,
+          customBrief,
+        };
+      } catch {
+        // Keep starter site with customBrief
+      }
+    }
 
     db.users.push(newUser);
     db.sites.push(newSite);

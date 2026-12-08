@@ -2,11 +2,44 @@ export type Language = "bn" | "en";
 
 export type BusinessCategory =
   | "ecommerce"
+  | "education"
   | "agency"
   | "dentist"
   | "portfolio"
   | "restaurant"
   | "services";
+
+export interface EducationNotice {
+  id: string;
+  title: string;
+  date: string;
+  badge: string;
+  details: string;
+}
+
+export interface EducationTeacher {
+  id: string;
+  name: string;
+  designation: string;
+  subject: string;
+  image: string;
+}
+
+export interface EducationProfile {
+  institutionType: "school" | "college" | "madrasa" | "university" | "coaching";
+  eiinNumber?: string;
+  establishedYear?: string;
+  admissionOpen: boolean;
+  admissionHeadline: string;
+  notices: EducationNotice[];
+  teachers: EducationTeacher[];
+  stats: {
+    students: string;
+    teachers: string;
+    passRate: string;
+    years: string;
+  };
+}
 
 export type ThemeId =
   | "glass"
@@ -380,6 +413,10 @@ export interface StoreSite {
     thankYou: ThemeId;
   };
   colorScheme?: BrandColorScheme;
+  educationProfile?: EducationProfile;
+  customBrief?: string;
+  referenceUrl?: string;
+  inlineEdits?: Record<string, string>;
   categories: string[];
   products: Product[];
   landingPages: LandingPage[];

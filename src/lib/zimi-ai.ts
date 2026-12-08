@@ -9,17 +9,23 @@ import {
 } from "./types";
 import {
   buildCategoryStarterProducts,
+  buildDefaultEducationProfile,
   COLOR_THEME_PACKS,
   getDefaultColorScheme,
   THEME_CATALOG,
 } from "./presets";
 import { normalizeSlug } from "./slug";
 
+export interface ZimiHistoryItem {
+  role: "user" | "zimi";
+  text: string;
+}
+
 export interface ZimiActionResult {
   reply: string;
   actionsExecuted: string[];
   updatedSite: StoreSite;
-  engineUsed?: "gemini_tools" | "groq_tools" | "smart_engine";
+  engineUsed?: "gemini_tools" | "groq_tools" | "openrouter_tools" | "smart_engine";
 }
 
 const THEME_KEYWORDS: { keywords: string[]; id: ThemeId; label: string }[] = [
@@ -38,6 +44,7 @@ const CATEGORY_KEYWORDS: {
   id: BusinessCategory;
   label: string;
 }[] = [
+  { keywords: ["school", "college", "madrasa", "madrasah", "education", "university", "institute", "স্কুল", "কলেজ", "মাদ্রাসা", "শিক্ষা", "বিশ্ববিদ্যালয়", "একাডেমি", "দাখিল", "আলিম", "হিফজ"], id: "education", label: "স্কুল, কলেজ ও মাদ্রাসা" },
   { keywords: ["dentist", "clinic", "doctor", "ডেন্টিস্ট", "ডাক্তার", "ক্লিনিক", "দাঁত"], id: "dentist", label: "ডেন্টিস্ট ও ক্লিনিক" },
   { keywords: ["agency", "marketing", "seo", "এজেন্সি", "মার্কেটিং", "এসইও"], id: "agency", label: "ডিজিটাল মার্কেটিং এজেন্সি" },
   { keywords: ["portfolio", "পোর্টফোলিও", "ফ্রিল্যান্সার"], id: "portfolio", label: "পোর্টফোলিও" },
@@ -81,6 +88,7 @@ function runToolCall(site: StoreSite, name: string, args: Record<string, any>, i
     const rawCat = String(args.category || "ecommerce").toLowerCase();
     const validCats: BusinessCategory[] = [
       "ecommerce",
+      "education",
       "agency",
       "dentist",
       "portfolio",
@@ -108,8 +116,81 @@ function runToolCall(site: StoreSite, name: string, args: Record<string, any>, i
       site.logoText = bn;
     }
 
+    if (cat === "education") {
+      site.educationProfile = buildDefaultEducationProfile(
+        site.name,
+        String(args.bannerSubtitle || args.bannerTitle || "")
+      );
+    }
+
     return {
       summary: `"${site.name}" (${cat}) ক্যাটাগরির সম্পূর্ণ ওয়েবসাইট, ব্যানার, প্রোডাক্ট ও মানানসই ব্র্যান্ড কালার সাজানো হয়েছে`,
+    };
+  }
+
+  if (name === "add_education_notice") {
+    const title = String(args.title || "নতুন জরুরি একাডেমিক নোটিশ").trim();
+    const badge = String(args.badge || "জরুরি নোটিশ").trim();
+    const details = String(
+      args.details || "বিস্তারিত তথ্যের জন্য অফিস কক্ষে বা ওয়েবসাইটে যোগাযোগ করুন।"
+    ).trim();
+    if (!site.educationProfile) {
+      site.educationProfile = buildDefaultEducationProfile(site.name);
+    }
+    site.educationProfile.notices.unshift({
+      id: `not_${Date.now().toString(36)}`,
+      title,
+      date: "এইমাত্র প্রকাশিত",
+      badge,
+      details,
+    });
+    return { summary: `শিক্ষা প্রতিষ্ঠানের নোটিশ বোর্ডে "${title}" যুক্ত হয়েছে` };
+  }
+
+  if (name === "clone_reference_website") {
+    const refUrl = String(args.url || "").trim();
+    const refBrand = String(args.brandName || site.name).trim();
+    const refHeadline = String(args.bannerTitle || "").trim();
+    const refSubtitle = String(args.bannerSubtitle || "").trim();
+    const refPrimary = String(args.primaryColor || "").trim();
+    const refBg = String(args.backgroundColor || "").trim();
+    const refTheme = String(args.themeId || "bento").toLowerCase() as ThemeId;
+    const validThemes: ThemeId[] = [
+      "glass",
+      "minimal",
+      "editorial",
+      "noir",
+      "bento",
+      "brutalist",
+      "organic",
+      "flash",
+    ];
+    if (refUrl) site.referenceUrl = refUrl;
+    if (refBrand) {
+      site.name = refBrand;
+      site.logoText = refBrand;
+    }
+    if (refHeadline) {
+      site.bannerTitle = refHeadline;
+      site.bannerTitleEn = refHeadline;
+    }
+    if (refSubtitle) {
+      site.bannerSubtitle = refSubtitle;
+      site.bannerSubtitleEn = refSubtitle;
+    }
+    if (validThemes.includes(refTheme)) {
+      site.themes.home = refTheme;
+    }
+    const baseColor = site.colorScheme || getDefaultColorScheme(site.category);
+    site.colorScheme = {
+      ...baseColor,
+      presetId: "custom",
+      primary: /^#[0-9a-fA-F]{6}$/.test(refPrimary) ? refPrimary : baseColor.primary,
+      buttonBg: /^#[0-9a-fA-F]{6}$/.test(refPrimary) ? refPrimary : baseColor.buttonBg,
+      background: /^#[0-9a-fA-F]{6}$/.test(refBg) ? refBg : baseColor.background,
+    };
+    return {
+      summary: `রেফারেন্স ওয়েবসাইট (${refUrl || "Custom Design"}) অনুযায়ী লেআউট, হেডলাইন ও কালার স্টাইল আপনার সাইটে প্রয়োগ করা হয়েছে`,
     };
   }
 
@@ -396,7 +477,7 @@ const TOOL_SPECS = [
   {
     name: "build_website",
     description:
-      "Rebuild or configure the user's entire website for a specific business category (ecommerce, agency, dentist, portfolio, restaurant, services) with matching products, banner, and distinct brand color scheme.",
+      "Rebuild or configure the user's entire website for a specific business category (ecommerce, education for school/college/madrasa, agency, dentist, portfolio, restaurant, services) with matching products/programs, banner, and distinct brand color scheme.",
     parameters: {
       type: "object",
       properties: {
@@ -404,6 +485,7 @@ const TOOL_SPECS = [
           type: "string",
           enum: [
             "ecommerce",
+            "education",
             "agency",
             "dentist",
             "portfolio",
@@ -411,10 +493,46 @@ const TOOL_SPECS = [
             "services",
           ],
         },
-        brandName: { type: "string", description: "Optional new brand/store name" },
+        brandName: { type: "string", description: "Optional new brand/store/institution name" },
         bannerTitle: { type: "string", description: "Optional custom Bangla hero headline" },
+        bannerSubtitle: { type: "string", description: "Optional custom subtitle" },
       },
       required: ["category"],
+    },
+  },
+  {
+    name: "add_education_notice",
+    description:
+      "Add an academic notice (admission, exam routine, holiday, result) to a School, College, or Madrasa website notice board.",
+    parameters: {
+      type: "object",
+      properties: {
+        title: { type: "string", description: "Notice headline in Bangla or English" },
+        badge: { type: "string", description: "Short badge like ভর্তি চলছে, পরীক্ষার রুটিন, জরুরি নোটিশ" },
+        details: { type: "string", description: "Full notice details" },
+      },
+      required: ["title"],
+    },
+  },
+  {
+    name: "clone_reference_website",
+    description:
+      "Adapt and rebuild the user's website to match the visual vibe, layout theme, color palette, and messaging structure of a reference website URL the user provided.",
+    parameters: {
+      type: "object",
+      properties: {
+        url: { type: "string", description: "Reference website URL" },
+        brandName: { type: "string", description: "Keep user's brand name or adapted name" },
+        bannerTitle: { type: "string", description: "Inspired hero headline" },
+        bannerSubtitle: { type: "string", description: "Inspired subtitle" },
+        primaryColor: { type: "string", description: "Hex primary color like #0F172A" },
+        backgroundColor: { type: "string", description: "Hex background color like #FFFFFF" },
+        themeId: {
+          type: "string",
+          enum: ["glass", "minimal", "editorial", "noir", "bento", "brutalist", "organic", "flash"],
+        },
+      },
+      required: ["url"],
     },
   },
   {
@@ -525,87 +643,261 @@ const TOOL_SPECS = [
   },
 ];
 
+const GEMINI_FREE_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
+];
+
+function isSafePublicUrl(rawUrl: string): URL | null {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "0.0.0.0" ||
+      host === "::1" ||
+      host.startsWith("10.") ||
+      host.startsWith("192.168.") ||
+      host.startsWith("169.254.") ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
+      host.endsWith(".local")
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+interface ReferenceSiteBlueprint {
+  url: string;
+  title: string;
+  description: string;
+  headings: string[];
+  themeColor?: string;
+  inferredCategory: BusinessCategory;
+  inferredTheme: ThemeId;
+}
+
+async function analyzeReferenceUrl(
+  rawUrl: string
+): Promise<ReferenceSiteBlueprint | null> {
+  const safe = isSafePublicUrl(rawUrl);
+  if (!safe) return null;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6500);
+    const res = await fetch(safe.toString(), {
+      signal: controller.signal,
+      headers: {
+        "User-Agent": "WebgoriZimiAnalyzer/2.0 (+https://webgori-ecosystem.vercel.app)",
+        Accept: "text/html,application/xhtml+xml",
+      },
+      cache: "no-store",
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const html = (await res.text()).slice(0, 180000);
+    const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const descMatch =
+      html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i) ||
+      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']description["']/i);
+    const themeColorMatch = html.match(
+      /<meta[^>]+name=["']theme-color["'][^>]+content=["'](#[0-9a-fA-F]{6})["']/i
+    );
+    const hexColors = Array.from(
+      new Set(html.match(/#[0-9a-fA-F]{6}/g) || [])
+    ).filter(
+      (c) =>
+        c.toLowerCase() !== "#ffffff" &&
+        c.toLowerCase() !== "#000000" &&
+        c.toLowerCase() !== "#f8fafc"
+    );
+    const headingMatches = [...html.matchAll(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/gi)]
+      .map((m) => m[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim())
+      .filter((h) => h.length > 3 && h.length < 140)
+      .slice(0, 6);
+
+    const title = (titleMatch?.[1] || safe.hostname)
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 100);
+    const description = (descMatch?.[1] || "").trim().slice(0, 220);
+    const combinedText = `${title} ${description} ${headingMatches.join(" ")}`.toLowerCase();
+
+    let inferredCategory: BusinessCategory = "ecommerce";
+    for (const c of CATEGORY_KEYWORDS) {
+      if (c.keywords.some((k) => combinedText.includes(k))) {
+        inferredCategory = c.id;
+        break;
+      }
+    }
+    const inferredTheme: ThemeId =
+      /dark|luxury|studio|agency|black/i.test(combinedText)
+        ? "noir"
+        : /school|college|madrasa|news|blog|editorial/i.test(combinedText)
+        ? "editorial"
+        : /minimal|clean|simple/i.test(combinedText)
+        ? "minimal"
+        : "bento";
+
+    return {
+      url: safe.toString(),
+      title,
+      description,
+      headings: headingMatches,
+      themeColor: themeColorMatch?.[1] || hexColors[0],
+      inferredCategory,
+      inferredTheme,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function extractImageInlinePart(
+  imageUrl?: string
+): Promise<{ inlineData: { mimeType: string; data: string } } | null> {
+  if (!imageUrl) return null;
+  const dataUriMatch = imageUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (dataUriMatch) {
+    return {
+      inlineData: {
+        mimeType: dataUriMatch[1],
+        data: dataUriMatch[2],
+      },
+    };
+  }
+  const safe = isSafePublicUrl(imageUrl);
+  if (!safe) return null;
+  try {
+    const res = await fetch(safe.toString(), { cache: "no-store" });
+    if (!res.ok) return null;
+    const mimeType = res.headers.get("content-type")?.split(";")[0] || "image/jpeg";
+    if (!mimeType.startsWith("image/")) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.byteLength > 4 * 1024 * 1024) return null;
+    return {
+      inlineData: {
+        mimeType,
+        data: buf.toString("base64"),
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function tryGeminiToolCalling(params: {
   apiKey: string;
   site: StoreSite;
   prompt: string;
   imageUrl?: string;
+  history?: ZimiHistoryItem[];
+  referenceBlueprint?: ReferenceSiteBlueprint | null;
 }): Promise<ZimiActionResult | null> {
-  const { apiKey, site, prompt, imageUrl } = params;
-  const systemInstruction = `You are Zimi (জিমি), the super-intelligent AI website builder & business assistant for "${site.name}" (slug: ${site.slug}, category: ${site.category}) on the Webgori platform.
-Understand natural Bangla, Banglish, and English.
-ALWAYS call one or more of the provided tools whenever the user asks to build/change their website, change colors, switch theme, create a landing page, add a product, update delivery charge/banner/phone, or check orders/analytics.
-If an image was attached by the user, prefer calling create_landing_page or add_product.
-Always respond in warm, friendly, non-technical natural Bangla.`;
+  const { apiKey, site, prompt, imageUrl, history, referenceBlueprint } = params;
+  const systemInstruction = `You are Zimi (জিমি), an ultra-intelligent, warm, ChatGPT/Gemini-level AI assistant AND omnipotent website builder inside the Webgori platform for "${site.name}" (slug: ${site.slug}, category: ${site.category}).
+Capabilities:
+1. GENERAL CHAT & SOFTWARE EXPERT: Users can chat with you about ANYTHING — business ideas, marketing, coding, software guidance, daily questions, Bangla/English/Banglish conversation. Give thorough, genuinely helpful, accurate, human-like answers!
+2. OMNIPOTENT WEBSITE BUILDER: Whenever the user asks to build/change their website (including School/College/Madrasa via category="education"), change colors, switch theme, create a landing page, add a product, add a school notice, clone a reference website URL, update delivery charges/banner/phone, or check live orders/analytics — IMMEDIATELY call the appropriate tool(s).
+3. VISION (PRODUCT PHOTO): If the user attached a photo, CAREFULLY INSPECT the image to identify the exact product, design, target buyer, and realistic BDT price, then call create_landing_page (or add_product / build_website) with rich, persuasive Bangla copy tailored to what you see in the photo!
+4. REFERENCE URL CLONING: If a reference website blueprint is provided below, call clone_reference_website (and build_website if category differs) to replicate its design vibe, color palette, and messaging structure for the user's brand.
+Match the user's language (natural Bangla, Banglish, or English). Never sound robotic.`;
 
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(
-      apiKey
-    )}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: [
-          {
-            role: "user",
-            parts: [
-              {
-                text: imageUrl
-                  ? `${prompt}\n[User attached a product image]`
-                  : prompt,
-              },
-            ],
-          },
-        ],
-        tools: [{ functionDeclarations: TOOL_SPECS }],
-      }),
-    }
-  );
-
-  if (!res.ok) return null;
-  const data = await res.json();
-  const parts = data?.candidates?.[0]?.content?.parts || [];
-  const actionsExecuted: string[] = [];
-  const analyticsSnippets: string[] = [];
-  let textReply = "";
-
-  for (const part of parts) {
-    if (part.functionCall) {
-      const fnName = String(part.functionCall.name);
-      const fnArgs = (part.functionCall.args || {}) as Record<string, unknown>;
-      const outcome = runToolCall(site, fnName, fnArgs, imageUrl);
-      actionsExecuted.push(outcome.summary);
-      if (outcome.data) analyticsSnippets.push(outcome.data);
-    }
-    if (part.text) {
-      textReply += part.text;
+  const contents: Array<{ role: string; parts: Array<Record<string, unknown>> }> = [];
+  if (Array.isArray(history)) {
+    for (const h of history.slice(-10)) {
+      if (!h.text?.trim()) continue;
+      contents.push({
+        role: h.role === "user" ? "user" : "model",
+        parts: [{ text: h.text.slice(0, 1500) }],
+      });
     }
   }
 
-  if (actionsExecuted.length > 0) {
-    if (analyticsSnippets.length > 0 && !textReply.trim()) {
-      const stats = JSON.parse(analyticsSnippets[0]);
-      textReply = `📊 **আপনার "${stats.storeName}" ওয়েবসাইটের লাইভ রিপোর্ট:**\n- **আজকের নতুন অর্ডার:** ${stats.todayOrders}টি (সর্বমোট: ${stats.totalOrders}টি)\n- **মোট বিক্রি:** ৳${Number(stats.totalRevenueBdt).toLocaleString()}\n- **অসম্পূর্ণ অর্ডার:** ${stats.incompleteOrders}টি\n- **ভিজিটর সেশন:** ${stats.totalVisits}জন • **গড় লোড স্পিড:** ${(stats.avgLoadMs / 1000).toFixed(2)} সেকেন্ড`;
-    } else if (!textReply.trim()) {
-      textReply = `✅ **জিমি AI (Gemini Tool-Calling) আপনার নির্দেশ সম্পন্ন করেছে:**\n${actionsExecuted.map((a) => `- ${a}`).join("\n")}\n\nআপনার লাইভ ওয়েবসাইটে সব পরিবর্তন সাথে সাথে আপডেট হয়ে গেছে!`;
-    }
-    return {
-      reply: textReply.trim(),
-      actionsExecuted,
-      updatedSite: site,
-      engineUsed: "gemini_tools",
-    };
+  let enrichedPrompt = prompt;
+  if (referenceBlueprint) {
+    enrichedPrompt += `\n\n[ANALYZED REFERENCE WEBSITE BLUEPRINT]\nURL: ${referenceBlueprint.url}\nTitle: ${referenceBlueprint.title}\nDescription: ${referenceBlueprint.description}\nHeadings: ${referenceBlueprint.headings.join(" | ")}\nDetected Theme Color: ${referenceBlueprint.themeColor || "none"}\nInferred Category: ${referenceBlueprint.inferredCategory}\nInferred Layout Theme: ${referenceBlueprint.inferredTheme}`;
   }
 
-  if (textReply.trim()) {
-    return {
-      reply: textReply.trim(),
-      actionsExecuted: [],
-      updatedSite: site,
-      engineUsed: "gemini_tools",
-    };
+  const userParts: Array<Record<string, unknown>> = [{ text: enrichedPrompt }];
+  const imgPart = await extractImageInlinePart(imageUrl);
+  if (imgPart) {
+    userParts.push(imgPart);
+  } else if (imageUrl) {
+    userParts[0] = { text: `${enrichedPrompt}\n[User attached a product image]` };
+  }
+
+  contents.push({ role: "user", parts: userParts });
+
+  for (const model of GEMINI_FREE_MODELS) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+          apiKey
+        )}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents,
+            tools: [{ functionDeclarations: TOOL_SPECS }],
+          }),
+        }
+      );
+
+      if (!res.ok) continue;
+      const data = await res.json();
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const actionsExecuted: string[] = [];
+      const analyticsSnippets: string[] = [];
+      let textReply = "";
+
+      for (const part of parts) {
+        if (part.functionCall) {
+          const fnName = String(part.functionCall.name);
+          const fnArgs = (part.functionCall.args || {}) as Record<string, unknown>;
+          const outcome = runToolCall(site, fnName, fnArgs, imageUrl);
+          actionsExecuted.push(outcome.summary);
+          if (outcome.data) analyticsSnippets.push(outcome.data);
+        }
+        if (part.text) {
+          textReply += part.text;
+        }
+      }
+
+      if (actionsExecuted.length > 0) {
+        if (analyticsSnippets.length > 0 && !textReply.trim()) {
+          const stats = JSON.parse(analyticsSnippets[0]);
+          textReply = `📊 **আপনার "${stats.storeName}" ওয়েবসাইটের লাইভ রিপোর্ট:**\n- **আজকের নতুন অর্ডার:** ${stats.todayOrders}টি (সর্বমোট: ${stats.totalOrders}টি)\n- **মোট বিক্রি:** ৳${Number(stats.totalRevenueBdt).toLocaleString()}\n- **অসম্পূর্ণ অর্ডার:** ${stats.incompleteOrders}টি\n- **ভিজিটর সেশন:** ${stats.totalVisits}জন • **গড় লোড স্পিড:** ${(stats.avgLoadMs / 1000).toFixed(2)} সেকেন্ড`;
+        } else if (!textReply.trim()) {
+          textReply = `✅ **জিমি AI আপনার নির্দেশ সম্পন্ন করেছে:**\n${actionsExecuted.map((a) => `- ${a}`).join("\n")}\n\nআপনার লাইভ ওয়েবসাইটে সব পরিবর্তন সাথে সাথে আপডেট হয়ে গেছে!`;
+        }
+        return {
+          reply: textReply.trim(),
+          actionsExecuted,
+          updatedSite: site,
+          engineUsed: "gemini_tools",
+        };
+      }
+
+      if (textReply.trim()) {
+        return {
+          reply: textReply.trim(),
+          actionsExecuted: [],
+          updatedSite: site,
+          engineUsed: "gemini_tools",
+        };
+      }
+    } catch {
+      continue;
+    }
   }
   return null;
 }
@@ -615,12 +907,26 @@ async function tryGroqToolCalling(params: {
   site: StoreSite;
   prompt: string;
   imageUrl?: string;
+  history?: ZimiHistoryItem[];
+  referenceBlueprint?: ReferenceSiteBlueprint | null;
 }): Promise<ZimiActionResult | null> {
-  const { apiKey, site, prompt, imageUrl } = params;
+  const { apiKey, site, prompt, imageUrl, history, referenceBlueprint } = params;
   const openAiTools = TOOL_SPECS.map((t) => ({
     type: "function",
     function: t,
   }));
+
+  const historyMessages = (history || []).slice(-10).map((h) => ({
+    role: h.role === "user" ? "user" : "assistant",
+    content: h.text.slice(0, 1500),
+  }));
+
+  let userContent = imageUrl
+    ? `${prompt}\n[User attached a product image]`
+    : prompt;
+  if (referenceBlueprint) {
+    userContent += `\n[Reference Website Blueprint: URL=${referenceBlueprint.url}, Title=${referenceBlueprint.title}, Color=${referenceBlueprint.themeColor || "auto"}, Category=${referenceBlueprint.inferredCategory}, Theme=${referenceBlueprint.inferredTheme}]`;
+  }
 
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
@@ -633,13 +939,12 @@ async function tryGroqToolCalling(params: {
       messages: [
         {
           role: "system",
-          content: `You are Zimi (জিমি), the super-intelligent AI website builder for "${site.name}" (category: ${site.category}) on Webgori. Use tool calls whenever the user asks to build a site, change colors, switch theme, create a landing page, add a product, update settings, or see orders/analytics. Reply warmly in natural Bangla.`,
+          content: `You are Zimi (জিমি), a ChatGPT/Gemini-level general AI assistant AND omnipotent website builder for "${site.name}" (category: ${site.category}) on Webgori. You can answer ANY general question, business advice, or software support naturally in Bangla, Banglish, or English. Whenever the user asks to build/update their website (including School/College/Madrasa via category="education"), clone a reference URL, change colors, switch theme, create a landing page, add a product, or see orders/analytics, call the provided tools.`,
         },
+        ...historyMessages,
         {
           role: "user",
-          content: imageUrl
-            ? `${prompt}\n[User attached a product image]`
-            : prompt,
+          content: userContent,
         },
       ],
       tools: openAiTools,
@@ -678,7 +983,7 @@ async function tryGroqToolCalling(params: {
       const stats = JSON.parse(analyticsSnippets[0]);
       reply = `📊 **আপনার "${stats.storeName}" ওয়েবসাইটের লাইভ রিপোর্ট:**\n- **আজকের নতুন অর্ডার:** ${stats.todayOrders}টি (সর্বমোট: ${stats.totalOrders}টি)\n- **মোট বিক্রি:** ৳${Number(stats.totalRevenueBdt).toLocaleString()}\n- **অসম্পূর্ণ অর্ডার:** ${stats.incompleteOrders}টি\n- **ভিজিটর সেশন:** ${stats.totalVisits}জন • **গড় লোড স্পিড:** ${(stats.avgLoadMs / 1000).toFixed(2)} সেকেন্ড`;
     } else {
-      reply = `✅ **জিমি AI (Groq Tool-Calling) আপনার কাজ সম্পন্ন করেছে:**\n${actionsExecuted.map((a) => `- ${a}`).join("\n")}\n\nআপনার লাইভ ওয়েবসাইটে পরিবর্তনগুলো সাথে সাথে আপডেট হয়ে গেছে!`;
+      reply = `✅ **জিমি AI আপনার কাজ সম্পন্ন করেছে:**\n${actionsExecuted.map((a) => `- ${a}`).join("\n")}\n\nআপনার লাইভ ওয়েবসাইটে পরিবর্তনগুলো সাথে সাথে আপডেট হয়ে গেছে!`;
     }
   }
 
@@ -695,13 +1000,20 @@ export async function executeZimiCommand(params: {
   site: StoreSite;
   prompt: string;
   imageUrl?: string;
+  history?: ZimiHistoryItem[];
   platformSettings?: PlatformSettings;
 }): Promise<ZimiActionResult> {
   const site: StoreSite = JSON.parse(JSON.stringify(params.site));
   const rawPrompt = params.prompt.trim();
   const lower = rawPrompt.toLowerCase();
 
-  // 1. REAL LLM TOOL-CALLING FIRST (Gemini Free API -> Groq Free API)
+  // Detect any reference URL in the user's message so both LLM and Smart Engine can clone/inspire from it!
+  const urlMatch = rawPrompt.match(/https?:\/\/[^\s"'<>]+/i);
+  const referenceBlueprint = urlMatch?.[0]
+    ? await analyzeReferenceUrl(urlMatch[0])
+    : null;
+
+  // 1. REAL LLM TOOL-CALLING FIRST (Gemini Free Multimodal API -> Groq Free API)
   const geminiKey =
     site.aiConfig.geminiApiKey ||
     params.platformSettings?.globalGeminiApiKey ||
@@ -713,6 +1025,8 @@ export async function executeZimiCommand(params: {
         site,
         prompt: rawPrompt,
         imageUrl: params.imageUrl,
+        history: params.history,
+        referenceBlueprint,
       });
       if (llmResult) return llmResult;
     } catch {
@@ -731,6 +1045,8 @@ export async function executeZimiCommand(params: {
         site,
         prompt: rawPrompt,
         imageUrl: params.imageUrl,
+        history: params.history,
+        referenceBlueprint,
       });
       if (groqResult) return groqResult;
     } catch {
@@ -740,6 +1056,41 @@ export async function executeZimiCommand(params: {
 
   // 2. UPGRADED BUILT-IN SMART ENGINE FALLBACK (works even without API key!)
   const actionsExecuted: string[] = [];
+
+  // Reference URL Cloning (works even without API key!)
+  if (referenceBlueprint) {
+    if (referenceBlueprint.inferredCategory !== site.category) {
+      const built = runToolCall(site, "build_website", {
+        category: referenceBlueprint.inferredCategory,
+        brandName: site.name,
+      });
+      actionsExecuted.push(built.summary);
+    }
+    const cloned = runToolCall(site, "clone_reference_website", {
+      url: referenceBlueprint.url,
+      brandName: site.name,
+      bannerTitle: referenceBlueprint.headings[0] || referenceBlueprint.title,
+      bannerSubtitle: referenceBlueprint.description || site.bannerSubtitle,
+      primaryColor: referenceBlueprint.themeColor,
+      themeId: referenceBlueprint.inferredTheme,
+    });
+    actionsExecuted.push(cloned.summary);
+    return {
+      reply: `🌐 **রেফারেন্স ওয়েবসাইট (${referenceBlueprint.url}) অ্যানালাইসিস সম্পন্ন!**\n\nআমি ওই সাইটের ডিজাইন স্টাইল, হেডিং (${referenceBlueprint.headings[0] || referenceBlueprint.title}) এবং কালার প্যালেট অনুযায়ী আপনার **${site.name}** ওয়েবসাইটটি নতুনভাবে সাজিয়ে দিয়েছি।\n\nআরও কিছু বদলাতে চাইলে আমাকে বলুন অথবা সরাসরি সাইটের যেকোনো লেখায় ক্লিক করে (Framer Edit Mode) বদলে ফেলুন!`,
+      actionsExecuted,
+      updatedSite: site,
+      engineUsed: "smart_engine",
+    };
+  }
+
+  // Education Notice creation via Smart Engine
+  if (/নোটিশ|notice|ভর্তি|admission|রুটিন|routine/i.test(rawPrompt) && /যোগ|দাও|add|publish|প্রকাশ/i.test(rawPrompt)) {
+    const out = runToolCall(site, "add_education_notice", {
+      title: rawPrompt.replace(/নোটিশ যোগ করো|add notice|যোগ করো/gi, "").trim() || "নতুন জরুরি একাডেমিক নোটিশ",
+      badge: /ভর্তি|admission/i.test(rawPrompt) ? "ভর্তি চলছে" : /রুটিন|routine/i.test(rawPrompt) ? "পরীক্ষার রুটিন" : "জরুরি নোটিশ",
+    });
+    actionsExecuted.push(out.summary);
+  }
 
   // Analytics / Orders / Performance
   if (
@@ -955,27 +1306,29 @@ Reply warmly, accurately, and concisely in natural Bangla.`;
     platformSettings?.globalGeminiApiKey ||
     process.env.GEMINI_API_KEY;
   if (geminiKey) {
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(
-          geminiKey
-        )}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemContext }] },
-            contents: [{ role: "user", parts: [{ text: customerMessage }] }],
-          }),
+    for (const model of GEMINI_FREE_MODELS) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+            geminiKey
+          )}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemContext }] },
+              contents: [{ role: "user", parts: [{ text: customerMessage }] }],
+            }),
+          }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (txt) return txt.trim();
         }
-      );
-      if (res.ok) {
-        const data = await res.json();
-        const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (txt) return txt.trim();
+      } catch {
+        continue;
       }
-    } catch {
-      // Fallback to Groq or built-in RAG
     }
   }
 

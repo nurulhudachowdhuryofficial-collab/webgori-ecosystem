@@ -1,6 +1,7 @@
 import {
   BrandColorScheme,
   BusinessCategory,
+  EducationProfile,
   PlanId,
   PlatformSettings,
   Product,
@@ -354,6 +355,7 @@ export function getDefaultColorScheme(
 ): BrandColorScheme {
   const map: Record<BusinessCategory, string> = {
     ecommerce: "royal_emerald",
+    education: "midnight_sapphire",
     dentist: "trust_blue_teal",
     restaurant: "warm_crimson_amber",
     agency: "indigo_coral",
@@ -592,6 +594,14 @@ export const CATEGORY_OPTIONS: {
     defaultThemes: { home: "glass", product: "flash", thankYou: "glass" },
   },
   {
+    id: "education",
+    nameBn: "স্কুল, কলেজ ও মাদ্রাসা",
+    nameEn: "School, College & Madrasa",
+    descBn: "শিক্ষা প্রতিষ্ঠানের নোটিশ বোর্ড, অনলাইন ভর্তি, ক্লাস রুটিন, শিক্ষক তালিকা ও রেজাল্ট ওয়েবসাইট",
+    descEn: "Complete academic website for schools, colleges & madrasas with notice board, admissions & faculty",
+    defaultThemes: { home: "editorial", product: "glass", thankYou: "minimal" },
+  },
+  {
     id: "agency",
     nameBn: "ডিজিটাল মার্কেটিং ও এজেন্সি",
     nameEn: "Digital Agency & Studio",
@@ -632,6 +642,98 @@ export const CATEGORY_OPTIONS: {
     defaultThemes: { home: "editorial", product: "glass", thankYou: "bento" },
   },
 ];
+
+export function buildDefaultEducationProfile(
+  name: string,
+  brief?: string
+): EducationProfile {
+  const combined = `${name} ${brief || ""}`.toLowerCase();
+  const isMadrasa = /মাদ্রাসা|madrasa|madrasah|দাখিল|আলিম|হিফজ|কওমি|আলিয়া|ইসলামিক/i.test(
+    combined
+  );
+  const isCollege = /কলেজ|college|hsc|এইচএসসি/i.test(combined);
+  const isCoaching = /কোচিং|coaching|academy|একাডেমি/i.test(combined);
+
+  const institutionType: EducationProfile["institutionType"] = isMadrasa
+    ? "madrasa"
+    : isCollege
+    ? "college"
+    : isCoaching
+    ? "coaching"
+    : "school";
+
+  return {
+    institutionType,
+    eiinNumber: isMadrasa ? "134820" : isCollege ? "108452" : "109245",
+    establishedYear: "2008",
+    admissionOpen: true,
+    admissionHeadline: isMadrasa
+      ? "নতুন শিক্ষাবর্ষে নূরানী, হিফজ, দাখিল ও আলিম বিভাগে ভর্তি চলছে"
+      : isCollege
+      ? "একাদশ-দ্বাদশ শ্রেণি (বিজ্ঞান, মানবিক ও ব্যবসায় শিক্ষা) ভর্তি চলছে"
+      : "নতুন শিক্ষাবর্ষে প্লে থেকে দশম শ্রেণি পর্যন্ত অনলাইন ভর্তি চলছে",
+    stats: {
+      students: "১,৪৫০+",
+      teachers: "৪৮+",
+      passRate: "৯৯.২%",
+      years: "১৮+ বছর",
+    },
+    notices: [
+      {
+        id: "not-1",
+        title: isMadrasa
+          ? "নতুন শিক্ষাবর্ষে হিফজ ও দাখিল বিভাগে অনলাইন ভর্তি ফরম পূরণ শুরু"
+          : "নতুন শিক্ষাবর্ষে অনলাইন ভর্তি আবেদন ও লটারির সময়সূচি প্রকাশ",
+        date: "আজ প্রকাশিত",
+        badge: "ভর্তি চলছে",
+        details:
+          "আগ্রহী শিক্ষার্থী ও অভিভাবকগণ সরাসরি ওয়েবসাইট থেকে ভর্তি ফরম সংগ্রহ ও আবেদন জমা দিতে পারবেন।",
+      },
+      {
+        id: "not-2",
+        title: "অর্ধবার্ষিক পরীক্ষার সময়সূচি ও নতুন ক্লাস রুটিন ২০২৬",
+        date: "২ দিন আগে",
+        badge: "পরীক্ষার রুটিন",
+        details:
+          "আগামী মাসের ১০ তারিখ থেকে সকাল ৯:৩০ মিনিটে সকল শ্রেণির পরীক্ষা শুরু হবে।",
+      },
+      {
+        id: "not-3",
+        title: "অভিভাবক সমাবেশ ও বৃত্তিপ্রাপ্ত শিক্ষার্থীদের সংবর্ধনা অনুষ্ঠান",
+        date: "৫ দিন আগে",
+        badge: "জরুরি নোটিশ",
+        details:
+          "আগামী শনিবার সকাল ১০টায় প্রতিষ্ঠানের অডিটোরিয়ামে অভিভাবক সমাবেশ অনুষ্ঠিত হবে।",
+      },
+    ],
+    teachers: [
+      {
+        id: "tch-1",
+        name: isMadrasa ? "মাওলানা আব্দুর রহমান" : "প্রফেসর ড. মাহবুবুল আলম",
+        designation: isMadrasa ? "অধ্যক্ষ (মুহতামিম)" : "অধ্যক্ষ / প্রধান শিক্ষক",
+        subject: isMadrasa ? "তাফসির ও হাদিস" : "শিক্ষা প্রশাসন ও নেতৃত্ব",
+        image:
+          "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=80",
+      },
+      {
+        id: "tch-2",
+        name: isMadrasa ? "হাফেজ মাওলানা সাইফুল ইসলাম" : "ফারজানা ইয়াসমিন",
+        designation: isMadrasa ? "প্রধান শিক্ষক (হিফজ বিভাগ)" : "সিনিয়র প্রভাষক",
+        subject: isMadrasa ? "হিফজুল কুরআন ও তাজবিদ" : "গণিত ও আইসিটি",
+        image:
+          "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80",
+      },
+      {
+        id: "tch-3",
+        name: "মোঃ তানভীর আহমেদ",
+        designation: "সহকারী শিক্ষক",
+        subject: "ইংরেজি ও বিজ্ঞান",
+        image:
+          "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=400&q=80",
+      },
+    ],
+  };
+}
 
 export function buildCategoryStarterProducts(category: BusinessCategory): {
   categories: string[];
@@ -710,6 +812,112 @@ export function buildCategoryStarterProducts(category: BusinessCategory): {
           productType: "digital",
           upsellProductIds: ["prd-ag-2"],
           featured: true,
+        },
+      ],
+    };
+  }
+
+  if (category === "education") {
+    return {
+      categories: [
+        "অনলাইন ভর্তি ফরম",
+        "একাডেমিক বিভাগ",
+        "কোর্স ও কোচিং",
+        "ইউনিফর্ম ও বই",
+      ],
+      bannerTitle: "আদর্শ শিক্ষা, নৈতিকতা ও আধুনিক প্রযুক্তির সমন্বয়ে উজ্জ্বল ভবিষ্যৎ",
+      bannerTitleEn: "Shaping Bright Futures with Modern Education & Values",
+      bannerSubtitle:
+        "ডিজিটাল ক্লাসরুম, অভিজ্ঞ শিক্ষকমণ্ডলী, নিয়মিত নোটিশ বোর্ড এবং ঘরে বসেই অনলাইন ভর্তি ও ফি পরিশোধের সুবিধা।",
+      bannerSubtitleEn:
+        "Smart classrooms, dedicated faculty, live notice board, and effortless online admission & fee payment.",
+      bannerImage:
+        "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1400&q=85",
+      bannerCta: "অনলাইন ভর্তি আবেদন",
+      bannerCtaEn: "Apply for Admission",
+      products: [
+        {
+          id: "prd-ed-1",
+          slug: "online-admission-form-2026",
+          name: "অনলাইন ভর্তি আবেদন ফরম ও প্রসপেক্টাস ২০২৬",
+          nameEn: "Online Admission Application Form & Prospectus 2026",
+          description:
+            "নতুন শিক্ষাবর্ষে সকল শ্রেণি ও বিভাগে অনলাইন ভর্তি আবেদন ফরম, ভর্তি পরীক্ষার প্রবেশপত্র ও সিলেবাস।",
+          descriptionEn:
+            "Complete digital admission application form, admit card generation, and syllabus guide.",
+          price: 300,
+          compareAtPrice: 500,
+          category: "অনলাইন ভর্তি ফরম",
+          images: [
+            "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=900&q=85",
+          ],
+          variants: [
+            {
+              name: "বিভাগ / শ্রেণি",
+              options: [
+                "প্রাথমিক / নূরানী",
+                "মাধ্যমিক / দাখিল",
+                "উচ্চ মাধ্যমিক / আলিম",
+              ],
+            },
+          ],
+          stock: 500,
+          lowStockThreshold: 20,
+          productType: "digital",
+          upsellProductIds: ["prd-ed-2"],
+          featured: true,
+          badge: "ভর্তি চলছে",
+        },
+        {
+          id: "prd-ed-2",
+          slug: "monthly-tuition-fee-portal",
+          name: "মাসিক বেতন ও একাডেমিক ফি পেমেন্ট",
+          nameEn: "Monthly Tuition & Academic Fee",
+          description:
+            "বিকাশ, নগদ বা অনলাইনে শিক্ষার্থীর মাসিক বেতন পরিশোধ ও তাৎক্ষণিক ডিজিটাল রশিদ সংগ্রহ করুন।",
+          descriptionEn:
+            "Pay monthly student tuition online via bKash/Nagad with instant digital receipt.",
+          price: 1200,
+          category: "একাডেমিক বিভাগ",
+          images: [
+            "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=900&q=85",
+          ],
+          variants: [
+            {
+              name: "শিফট",
+              options: ["প্রভাতী (Morning)", "দিবা (Day)", "আবাসিক (Residential)"],
+            },
+          ],
+          stock: 999,
+          lowStockThreshold: 10,
+          productType: "digital",
+          upsellProductIds: ["prd-ed-3"],
+          featured: true,
+        },
+        {
+          id: "prd-ed-3",
+          slug: "ict-spoken-english-special-batch",
+          name: "বিশেষ আইসিটি, আরবি ও স্পোকেন ইংলিশ ল্যাব কোর্স",
+          nameEn: "Special ICT, Arabic & Spoken English Lab",
+          description:
+            "শিক্ষার্থীদের দক্ষতা বৃদ্ধির জন্য সাপ্তাহিক প্র্যাকটিক্যাল ল্যাব ও স্মার্ট স্কিল ডেভেলপমেন্ট প্রোগ্রাম।",
+          descriptionEn:
+            "Weekly hands-on computer lab and language mastery program for students.",
+          price: 1500,
+          compareAtPrice: 2200,
+          category: "কোর্স ও কোচিং",
+          images: [
+            "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=85",
+          ],
+          variants: [
+            { name: "ব্যাচ", options: ["সকালের ব্যাচ", "বিকালের ব্যাচ"] },
+          ],
+          stock: 120,
+          lowStockThreshold: 10,
+          productType: "digital",
+          upsellProductIds: ["prd-ed-1"],
+          featured: true,
+          badge: "জনপ্রিয়",
         },
       ],
     };
@@ -1116,11 +1324,13 @@ export function createNewStoreSite(params: {
   category: BusinessCategory;
   email: string;
   phone: string;
+  customBrief?: string;
 }): StoreSite {
   const starter = buildCategoryStarterProducts(params.category);
   const catMeta =
     CATEGORY_OPTIONS.find((c) => c.id === params.category) || CATEGORY_OPTIONS[0];
   const now = new Date().toISOString();
+  const cleanBrief = params.customBrief?.trim();
 
   return {
     id: `site_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1129,18 +1339,20 @@ export function createNewStoreSite(params: {
     customDomain: "",
     name: params.name,
     nameEn: params.name,
-    tagline: starter.bannerTitle,
+    tagline: cleanBrief ? cleanBrief.slice(0, 90) : starter.bannerTitle,
     taglineEn: starter.bannerTitleEn,
     category: params.category,
     logoText: params.name,
     bannerTitle: starter.bannerTitle,
     bannerTitleEn: starter.bannerTitleEn,
-    bannerSubtitle: starter.bannerSubtitle,
+    bannerSubtitle: cleanBrief ? cleanBrief : starter.bannerSubtitle,
     bannerSubtitleEn: starter.bannerSubtitleEn,
     bannerImage: starter.bannerImage,
     bannerCta: starter.bannerCta,
     bannerCtaEn: starter.bannerCtaEn,
-    aboutUs: `${params.name} একটি আধুনিক ও বিশ্বস্ত প্রতিষ্ঠান। আমরা সর্বোচ্চ মানের সেবা ও আসল পণ্য গ্রাহকদের হাতে দ্রুত পৌঁছে দিতে প্রতিশ্রুতিবদ্ধ।`,
+    aboutUs: cleanBrief
+      ? `${params.name} — ${cleanBrief}`
+      : `${params.name} একটি আধুনিক ও বিশ্বস্ত প্রতিষ্ঠান। আমরা সর্বোচ্চ মানের সেবা ও আসল পণ্য গ্রাহকদের হাতে দ্রুত পৌঁছে দিতে প্রতিশ্রুতিবদ্ধ।`,
     aboutUsEn: `${params.name} is committed to delivering authentic quality, transparent pricing, and exceptional customer care across every order.`,
     phone: params.phone,
     whatsapp: params.phone,
@@ -1186,6 +1398,12 @@ export function createNewStoreSite(params: {
     ],
     themes: { ...catMeta.defaultThemes },
     colorScheme: getDefaultColorScheme(params.category),
+    educationProfile:
+      params.category === "education"
+        ? buildDefaultEducationProfile(params.name, cleanBrief)
+        : undefined,
+    customBrief: cleanBrief || undefined,
+    inlineEdits: {},
     categories: starter.categories,
     products: starter.products,
     landingPages: [

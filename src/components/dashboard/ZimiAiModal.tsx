@@ -26,11 +26,11 @@ export function ZimiAiModal({
   const [voiceSpeakReply, setVoiceSpeakReply] = useState(true);
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<
-    { role: "user" | "zimi"; text: string; actions?: string[] }[]
+    { role: "user" | "zimi"; text: string; actions?: string[]; engine?: string }[]
   >([
     {
       role: "zimi",
-      text: `হ্যালো! আমি **জিমি (Zimi)** 🤖। ভয়েস বাটনে চাপ দিয়ে বাংলায় বা ইংরেজিতে বলুন—আমি আপনার ওয়েবসাইট বানানো, থিম পরিবর্তন, নতুন প্রোডাক্ট বা ল্যান্ডিং পেজ তৈরি, কিংবা আজকের অর্ডারের হিসাব সব সাথে সাথে করে দেবো!`,
+      text: `হ্যালো! আমি **জিমি (Zimi)** 🤖 — আপনার পার্সোনাল AI অ্যাসিস্ট্যান্ট ও ওয়েবসাইট বিল্ডার।\n\nআমার সাথে ChatGPT/Gemini-এর মতো যেকোনো বিষয়ে কথা বলতে পারেন, অথবা ভয়েসে/লিখে বলুন:\n• পণ্যের ছবি দিয়ে বলুন *"এটার জন্য সেরা ল্যান্ডিং পেজ বানাও"*\n• কোনো ওয়েবসাইটের লিংক দিয়ে বলুন *"এই লিংকের মতো করে আমার ওয়েবসাইট বানাও"*\n• অথবা বলুন *"আমাদের মাদ্রাসা/স্কুলের ওয়েবসাইট বানাও"*!`,
     },
   ]);
 
@@ -116,6 +116,7 @@ export function ZimiAiModal({
         body: JSON.stringify({
           prompt: finalPrompt,
           imageUrl: imageUrl || undefined,
+          history: messages.slice(-10).map((m) => ({ role: m.role, text: m.text })),
         }),
       });
       const data = await res.json();
@@ -135,6 +136,7 @@ export function ZimiAiModal({
             role: "zimi",
             text: data.reply,
             actions: data.actionsExecuted,
+            engine: data.engineUsed,
           },
         ]);
         speakText(data.reply);
@@ -206,6 +208,18 @@ export function ZimiAiModal({
                   ))}
                 </div>
               )}
+              {m.role === "zimi" && m.engine && (
+                <div className="mt-2 text-[10px] text-zinc-400 font-semibold flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  <span>
+                    {m.engine === "gemini_tools"
+                      ? "Gemini Vision + Tool AI"
+                      : m.engine === "groq_tools"
+                      ? "Groq Llama 70B AI"
+                      : "Zimi Smart Engine"}
+                  </span>
+                </div>
+              )}
             </div>
           ))}
           {loading && (
@@ -217,14 +231,14 @@ export function ZimiAiModal({
         </div>
 
         {/* Quick 1-Tap Voice/Text Suggestions */}
-        <div className="px-5 py-2 flex gap-2 overflow-x-auto border-t border-white/10 bg-white/[0.02]">
+        <div className="px-4 py-2.5 flex gap-2 overflow-x-auto border-t border-white/10 bg-white/[0.02] no-scrollbar">
           {[
+            "আমাদের আল-আমিন দাখিল মাদ্রাসার জন্য ওয়েবসাইট বানাও",
+            "https://apple.com এর মতো মিনিমাল ডিজাইনে আমার ওয়েবসাইট সাজাও",
             "ওয়েবসাইটের কালার Rose & Cream করে দাও",
             "আজকে কয়টা অর্ডার এসেছে ও পারফরম্যান্স কেমন?",
-            "আমার জন্য ডেন্টিস্ট ক্লিনিকের ওয়েবসাইট বানাও",
-            "হোম পেজে বেন্টো থিম দাও",
+            "ফেসবুক অ্যাডে সেলস বাড়ানোর ৫টি সেরা টিপস দাও",
             "১৪৯০ টাকায় একটি স্পেশাল ল্যান্ডিং পেজ বানাও",
-            "১৬৫০ টাকায় প্রিমিয়াম সিল্ক পাঞ্জাবি নতুন পণ্য যোগ করো",
           ].map((q) => (
             <button
               key={q}
