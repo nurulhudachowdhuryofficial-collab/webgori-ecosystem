@@ -79,6 +79,19 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ ok: true, site });
   }
 
+  if (body.specialAction === "update_booking_status") {
+    const { bookingId, status } = body;
+    const validStatuses = ["pending", "confirmed", "completed", "cancelled"];
+    if (Array.isArray(site.bookings) && validStatuses.includes(status)) {
+      const bk = site.bookings.find((b) => b.id === bookingId);
+      if (bk) {
+        bk.status = status;
+      }
+      await writeDbAsync(db);
+    }
+    return NextResponse.json({ ok: true, site });
+  }
+
   if (body.specialAction === "book_courier") {
     const { orderId, courier } = body;
     const order = site.orders.find((o) => o.id === orderId);

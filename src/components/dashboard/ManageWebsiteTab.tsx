@@ -16,6 +16,7 @@ import {
   Settings2,
   ShieldCheck,
   ShoppingBag,
+  Smartphone,
   Sparkles,
   Trash2,
 } from "lucide-react";
@@ -276,6 +277,46 @@ export function ManageWebsiteTab({
 
   return (
     <div className="space-y-6">
+      {/* Branded White-Label Patient / Student / Client Mobile App Quick Card */}
+      <div className="glass-white rounded-3xl p-4 sm:p-5 border border-black/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-[#050505] text-white flex items-center justify-center shrink-0">
+            <Smartphone className="w-5 h-5 text-[#1877F2]" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-extrabold text-sm sm:text-base">
+                আপনার নিজস্ব ব্র্যান্ডেড মোবাইল অ্যাপ (White-Label App)
+              </h3>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 text-[10px] font-extrabold">
+                Pro / Empire রেডি
+              </span>
+            </div>
+            <p className="text-xs text-zinc-600 mt-0.5 leading-relaxed">
+              <strong>এখানে কী কাজ করে:</strong> আপনার রোগী, শিক্ষার্থী বা গ্রাহকরা আপনার নিজের নাম ও ব্র্যান্ড কালারে আলাদা মোবাইল অ্যাপ ইনস্টল করে ১-ট্যাপে সিরিয়াল/ভর্তি বুকিং ও স্ট্যাটাস ট্র্যাক করতে পারবে!
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2 shrink-0">
+          <Link
+            href={`/s/${site.slug}/app`}
+            target="_blank"
+            className="px-4 py-2.5 rounded-2xl bg-[#050505] text-white text-xs font-extrabold inline-flex items-center gap-1.5 min-h-[42px]"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>অ্যাপ প্রিভিউ দেখুন</span>
+          </Link>
+          <Link
+            href={`/s/${site.slug}?edit=1`}
+            target="_blank"
+            className="px-4 py-2.5 rounded-2xl bg-[#1877F2] text-white text-xs font-extrabold inline-flex items-center gap-1.5 min-h-[42px]"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>✨ Visual Edit</span>
+          </Link>
+        </div>
+      </div>
+
       {/* Sub-Navigation Pills */}
       <div className="flex flex-wrap gap-2">
         {[

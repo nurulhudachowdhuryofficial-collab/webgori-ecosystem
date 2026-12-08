@@ -4,6 +4,8 @@ import os from "os";
 import bcrypt from "bcryptjs";
 import { WebgoriDatabase } from "./types";
 import {
+  buildDefaultBrandedApp,
+  buildDefaultHealthcareProfile,
   createNewStoreSite,
   DEFAULT_PLATFORM_SETTINGS,
   getDefaultColorScheme,
@@ -246,10 +248,30 @@ export function ensureDbDefaults(db: WebgoriDatabase): WebgoriDatabase {
     db.emails = [];
   }
 
-  // Ensure every site has a vibrant distinct brand colorScheme
+  // Ensure every site has a vibrant distinct brand colorScheme, bookings & brandedApp
   for (const site of db.sites) {
     if (!site.colorScheme || !site.colorScheme.primary) {
       site.colorScheme = getDefaultColorScheme(site.category);
+    }
+    if (!Array.isArray(site.bookings)) {
+      site.bookings = [];
+    }
+    if (
+      (site.category === "healthcare" || site.category === "dentist") &&
+      !site.healthcareProfile
+    ) {
+      site.healthcareProfile = buildDefaultHealthcareProfile(
+        site.name,
+        site.phone,
+        site.customBrief
+      );
+    }
+    if (!site.brandedApp) {
+      site.brandedApp = buildDefaultBrandedApp(
+        site.name,
+        site.category,
+        site.colorScheme.primary
+      );
     }
   }
 
@@ -298,6 +320,54 @@ export function ensureDbDefaults(db: WebgoriDatabase): WebgoriDatabase {
       phone: admin.phone,
     });
     db.sites.push(founderSite);
+  }
+
+  // Ensure flagship showcase demo sites exist for 1-click live previews on landing page
+  const demoOwnerId =
+    db.users.find((u) => u.email.toLowerCase() === "demo@webgori.com")?.id ||
+    admin!.id;
+
+  if (!db.sites.some((s) => s.slug === "evercare-dhaka")) {
+    const healthDemo = createNewStoreSite({
+      ownerId: demoOwnerId,
+      name: "লাইফকেয়ার স্পেশালাইজড হসপিটাল",
+      slug: "evercare-dhaka",
+      category: "healthcare",
+      email: "care@lifecarebd.com",
+      phone: "01711-998877",
+    });
+    healthDemo.nameEn = "LifeCare Specialized Hospital & Diagnostics";
+    healthDemo.logoText = "LifeCare";
+    db.sites.push(healthDemo);
+  }
+
+  if (!db.sites.some((s) => s.slug === "al-amin-academy")) {
+    const eduDemo = createNewStoreSite({
+      ownerId: demoOwnerId,
+      name: "আল-আমিন মডেল স্কুল ও মাদ্রাসা",
+      slug: "al-amin-academy",
+      category: "education",
+      email: "info@alaminacademy.edu.bd",
+      phone: "01819-445566",
+      customBrief: "স্কুল ও দাখিল মাদ্রাসা",
+    });
+    eduDemo.nameEn = "Al-Amin Model School & Madrasa";
+    eduDemo.logoText = "Al-Amin";
+    db.sites.push(eduDemo);
+  }
+
+  if (!db.sites.some((s) => s.slug === "coral-bay-resort")) {
+    const resortDemo = createNewStoreSite({
+      ownerId: demoOwnerId,
+      name: "কোরাল বে সি-ভিউ রিসোর্ট",
+      slug: "coral-bay-resort",
+      category: "hospitality",
+      email: "stay@coralbayresort.com",
+      phone: "01911-334455",
+    });
+    resortDemo.nameEn = "Coral Bay Luxury Sea-View Resort";
+    resortDemo.logoText = "CoralBay";
+    db.sites.push(resortDemo);
   }
 
   return db;
@@ -435,6 +505,7 @@ export function sanitizePublicSite(
     ...site,
     orders: [],
     incompleteOrders: [],
+    bookings: [],
     inbox: [],
     visits: [],
     notifications: [],

@@ -1,7 +1,9 @@
 import {
   BrandColorScheme,
+  BrandedAppConfig,
   BusinessCategory,
   EducationProfile,
+  HealthcareProfile,
   PlanId,
   PlatformSettings,
   Product,
@@ -355,9 +357,13 @@ export function getDefaultColorScheme(
 ): BrandColorScheme {
   const map: Record<BusinessCategory, string> = {
     ecommerce: "royal_emerald",
+    healthcare: "trust_blue_teal",
     education: "midnight_sapphire",
-    dentist: "trust_blue_teal",
+    hospitality: "ocean_teal_coral",
     restaurant: "warm_crimson_amber",
+    realestate: "forest_copper",
+    wellness: "rose_cream",
+    dentist: "trust_blue_teal",
     agency: "indigo_coral",
     portfolio: "deep_plum_champagne",
     services: "ocean_navy_mint",
@@ -537,23 +543,23 @@ export const PRICING_PLANS: PricingPlanMeta[] = [
     aiLimit: 500,
     featuresBn: [
       "সম্পূর্ণ পাওয়ারফুল Zimi AI বিল্ডার (ভয়েস + ছবিসহ ল্যান্ডিং পেজ)",
+      "হসপিটাল/স্কুলের জন্য আলাদা ব্র্যান্ডেড Patient/Student মোবাইল অ্যাপ",
       "ডিপ রিয়েল-টাইম ড্যাশবোর্ড (লোড টাইম, থাকার সময়, ফানেল)",
       "সার্ভার-সাইড ট্র্যাকিং (Meta CAPI, GA4, TikTok Events API)",
       "মেসেঞ্জার ও হোয়াটসঅ্যাপ ইউনিফায়েড ইনবক্স + AI অটো-রিপ্লাই",
-      "হোম, প্রোডাক্ট ও থ্যাংক ইউ পেজের ৮টি আলাদা থিম",
     ],
     featuresEn: [
       "Full Zimi AI Builder (Voice + Photo-to-Landing-Page)",
+      "White-Label Branded Patient / Student Mobile App (/app)",
       "Deep Real-Time Analytics (load speed, stay duration, funnel)",
       "Server-Side Tracking (Meta CAPI, GA4, TikTok Events API)",
       "Unified Messenger & WhatsApp Inbox + AI Auto-Reply",
-      "All 8 independent themes for Home, Product & Thank You",
     ],
   },
   {
     id: "elite",
-    nameBn: "ভেরি গুড (Very Good)",
-    nameEn: "Very Good (All-In Elite)",
+    nameBn: "ভেরি গুড / এম্পায়ার (Empire)",
+    nameEn: "Very Good (Empire Elite)",
     priceBdt: 2000,
     periodBn: "/ প্রতি মাস (অনলি)",
     periodEn: "/ month only",
@@ -562,15 +568,15 @@ export const PRICING_PLANS: PricingPlanMeta[] = [
     aiLimit: 99999,
     featuresBn: [
       "আমাদের ইকোসিস্টেমের A to Z ১০০% সব ফিচার আনলিমিটেড",
-      "আনলিমিটেড Zimi AI ভয়েস এজেন্ট ও কাস্টম ট্রেনিং",
-      "Google Docs, Sheets ও Drive লিংক দিয়ে ডিপ AI ট্রেনিং",
+      "আনলিমিটেড ব্র্যান্ডেড Patient/Student/VIP মোবাইল অ্যাপ + APK গাইড",
+      "আনলিমিটেড Zimi AI ভয়েস এজেন্ট + Google Docs/Sheets RAG ট্রেনিং",
       "থ্যাংক ইউ পেজ ১-ক্লিক আপসেল ও অ্যাডভান্সড কুরিয়ার ফ্রড শিল্ড",
       "ভিআইপি প্রায়োরিটি স্পিড ও অব্যবহৃত ল্যান্ডিং পেজ কখনো কাটবে না",
     ],
     featuresEn: [
       "100% A-to-Z unrestricted access to every platform feature",
-      "Unlimited Zimi AI Voice & Text Ecosystem Agent",
-      "Deep Google Docs, Sheets & Drive RAG AI Training",
+      "Unlimited White-Label Patient/Student/VIP Mobile App + PWA",
+      "Unlimited Zimi AI Voice & Google Docs/Sheets RAG Training",
       "Thank You 1-Click Upsells & Advanced Courier Fraud Shield",
       "VIP priority engine & permanent landing page retention",
     ],
@@ -594,12 +600,52 @@ export const CATEGORY_OPTIONS: {
     defaultThemes: { home: "glass", product: "flash", thankYou: "glass" },
   },
   {
+    id: "healthcare",
+    nameBn: "হসপিটাল, ডায়াগনস্টিক ও ক্লিনিক",
+    nameEn: "Hospital, Diagnostic & Clinic",
+    descBn: "ডাক্তার তালিকা, ১-ট্যাপ সিরিয়াল বুকিং, টেস্ট প্রাইস লিস্ট, ইমার্জেন্সি কল ও ব্র্যান্ডেড পেশেন্ট অ্যাপ",
+    descEn: "Hospital & diagnostic portal with doctors, 1-tap serial booking, pathology list & Branded Patient App",
+    defaultThemes: { home: "organic", product: "glass", thankYou: "minimal" },
+  },
+  {
     id: "education",
     nameBn: "স্কুল, কলেজ ও মাদ্রাসা",
     nameEn: "School, College & Madrasa",
-    descBn: "শিক্ষা প্রতিষ্ঠানের নোটিশ বোর্ড, অনলাইন ভর্তি, ক্লাস রুটিন, শিক্ষক তালিকা ও রেজাল্ট ওয়েবসাইট",
-    descEn: "Complete academic website for schools, colleges & madrasas with notice board, admissions & faculty",
+    descBn: "শিক্ষা প্রতিষ্ঠানের নোটিশ বোর্ড, অনলাইন ভর্তি, ক্লাস রুটিন, শিক্ষক তালিকা ও স্টুডেন্ট অ্যাপ",
+    descEn: "Complete academic website for schools, colleges & madrasas with notice board, admissions & Student App",
     defaultThemes: { home: "editorial", product: "glass", thankYou: "minimal" },
+  },
+  {
+    id: "hospitality",
+    nameBn: "হোটেল, রিসোর্ট ও ট্রাভেল",
+    nameEn: "Hotel, Resort & Travel",
+    descBn: "রুম ও সুইট বুকিং, ট্যুর প্যাকেজ, ফটো গ্যালারি এবং ইনস্ট্যান্ট হোয়াটসঅ্যাপ কনসিয়ার্জ",
+    descEn: "Luxury resort & travel booking site with suites, tour packages & instant concierge",
+    defaultThemes: { home: "bento", product: "glass", thankYou: "organic" },
+  },
+  {
+    id: "restaurant",
+    nameBn: "রেস্টুরেন্ট, ক্যাফে ও ক্লাউড কিচেন",
+    nameEn: "Restaurant & Cloud Kitchen",
+    descBn: "ভিজ্যুয়াল ফুড মেনু, কম্বো অফার, টেবিল রিজার্ভেশন ও দ্রুত হোম ডেলিভারি অর্ডার",
+    descEn: "Digital menu, combo upsells, table reservation & fast local food delivery ordering",
+    defaultThemes: { home: "bento", product: "flash", thankYou: "organic" },
+  },
+  {
+    id: "realestate",
+    nameBn: "রিয়েল এস্টেট ও প্রপার্টি",
+    nameEn: "Real Estate & Property",
+    descBn: "আবাসন প্রজেক্ট, ফ্ল্যাট/প্লট ডিটেইলস, ফ্লোর প্ল্যান এবং সাইট ভিজিট বুকিং ওয়েবসাইট",
+    descEn: "Property showcase with apartment/plot specs, floor plans & instant site-visit booking",
+    defaultThemes: { home: "minimal", product: "editorial", thankYou: "minimal" },
+  },
+  {
+    id: "wellness",
+    nameBn: "স্যালন, স্পা, বিউটি পার্লার ও জিম",
+    nameEn: "Salon, Spa, Beauty & Gym",
+    descBn: "বিউটি সার্ভিস মেনু, ফিটনেস মেম্বারশিপ প্যাকেজ ও অনলাইন অ্যাপয়েন্টমেন্ট বুকিং",
+    descEn: "Premium salon, spa & fitness club website with service packages & appointment booking",
+    defaultThemes: { home: "organic", product: "glass", thankYou: "glass" },
   },
   {
     id: "agency",
@@ -611,10 +657,10 @@ export const CATEGORY_OPTIONS: {
   },
   {
     id: "dentist",
-    nameBn: "ডেন্টিস্ট ও হেলথ ক্লিনিক",
-    nameEn: "Dentist & Medical Clinic",
-    descBn: "ডাক্তার চেম্বার, ডেন্টাল কেয়ার ও অনলাইন অ্যাপয়েন্টমেন্ট বুকিং ওয়েবসাইট",
-    descEn: "Modern clinic website with treatment catalog, doctor profile & appointment booking",
+    nameBn: "ডেন্টিস্ট ও ডেন্টাল কেয়ার",
+    nameEn: "Dentist & Dental Care",
+    descBn: "ডেন্টাল চেম্বার, ট্রিটমেন্ট প্যাকেজ ও অনলাইন অ্যাপয়েন্টমেন্ট বুকিং ওয়েবসাইট",
+    descEn: "Modern dental clinic website with treatment catalog, doctor profile & appointment booking",
     defaultThemes: { home: "organic", product: "glass", thankYou: "minimal" },
   },
   {
@@ -626,18 +672,10 @@ export const CATEGORY_OPTIONS: {
     defaultThemes: { home: "minimal", product: "brutalist", thankYou: "glass" },
   },
   {
-    id: "restaurant",
-    nameBn: "রেস্টুরেন্ট ও ক্লাউড কিচেন",
-    nameEn: "Restaurant & Cloud Kitchen",
-    descBn: "খাবারের মেনু, কম্বো অফার ও দ্রুত হোম ডেলিভারি অর্ডার নেওয়ার ওয়েবসাইট",
-    descEn: "Digital menu, combo upsells & fast local food delivery ordering",
-    defaultThemes: { home: "bento", product: "flash", thankYou: "organic" },
-  },
-  {
     id: "services",
     nameBn: "সার্ভিস, কোর্স ও কনসালটেন্সি",
     nameEn: "Services & Coaching",
-    descBn: "অনলাইন কোর্স, আইটি সার্ভিস, ইন্টেরিয়র বা যেকোনো প্রফেশনাল সার্ভিস ওয়েবসাইট",
+    descBn: "অনলাইন কোর্স, ল-ফার্ম, আইটি সার্ভিস বা যেকোনো প্রফেশনাল সার্ভিস ওয়েবসাইট",
     descEn: "Sell professional services, consultations & digital courses effortlessly",
     defaultThemes: { home: "editorial", product: "glass", thankYou: "bento" },
   },
@@ -735,6 +773,161 @@ export function buildDefaultEducationProfile(
   };
 }
 
+export function buildDefaultHealthcareProfile(
+  name: string,
+  phone = "01711-000999",
+  brief?: string
+): HealthcareProfile {
+  const combined = `${name} ${brief || ""}`.toLowerCase();
+  const isDiagnostic = /diagnostic|ডায়াগনস্টিক|ল্যাব|lab|pathology/i.test(combined);
+  const isDental = /dental|dentist|ডেন্টাল|দাঁত/i.test(combined);
+  const isClinic = /clinic|ক্লিনিক|চেম্বার|chamber/i.test(combined);
+
+  const facilityType: HealthcareProfile["facilityType"] = isDental
+    ? "dental"
+    : isDiagnostic
+    ? "diagnostic"
+    : isClinic
+    ? "clinic"
+    : "hospital";
+
+  return {
+    facilityType,
+    emergencyPhone: phone,
+    ambulancePhone: phone,
+    departments: [
+      "মেডিসিন ও হৃদরোগ (Cardiology)",
+      "গাইনি ও প্রসূতিবিদ্যা (Gynecology)",
+      "শিশু ও নবজাতক (Pediatrics)",
+      "ডেন্টাল ও ম্যাক্সিলোফেসিয়াল",
+      "ডায়াগনস্টিক ও প্যাথলজি ল্যাব",
+    ],
+    stats: {
+      doctors: "৪৫+ বিশেষজ্ঞ",
+      patientsServed: "১,২০,০০০+",
+      departments: "১২টি বিভাগ",
+      emergency: "২৪/৭ খোলা",
+    },
+    doctors: [
+      {
+        id: "doc-1",
+        name: "অধ্যাপক ডা. মাহমুদুল হাসান",
+        degree: "MBBS, FCPS (Medicine), MD (Cardiology)",
+        bmdcNumber: "BMDC Reg: A-48219",
+        specialty: "মেডিসিন ও হৃদরোগ বিশেষজ্ঞ",
+        chamberSchedule: "শনি – বৃহস্পতি • বিকাল ৪টা – রাত ৯টা",
+        visitFee: 1000,
+        image:
+          "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=450&q=85",
+        availableToday: true,
+      },
+      {
+        id: "doc-2",
+        name: "ডা. ফারজানা তাবাসসুম",
+        degree: "MBBS, FCPS (Gynae & Obs)",
+        bmdcNumber: "BMDC Reg: A-59310",
+        specialty: "গাইনি, প্রসূতি ও বন্ধ্যাত্ব বিশেষজ্ঞ",
+        chamberSchedule: "শনি – বুধ • সকাল ১০টা – দুপুর ২টা",
+        visitFee: 800,
+        image:
+          "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=450&q=85",
+        availableToday: true,
+      },
+      {
+        id: "doc-3",
+        name: "ডা. তানভীর আহমেদ চৌধুরী",
+        degree: "BDS, MS (Oral & Dental Surgery)",
+        bmdcNumber: "BMDC Reg: D-11482",
+        specialty: "ডেন্টাল ইমপ্ল্যান্ট ও রুট ক্যানাল বিশেষজ্ঞ",
+        chamberSchedule: "রবি – বৃহস্পতি • বিকাল ৫টা – রাত ১০টা",
+        visitFee: 700,
+        image:
+          "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=450&q=85",
+        availableToday: true,
+      },
+      {
+        id: "doc-4",
+        name: "ডা. নুসরাত জাহান মীম",
+        degree: "MBBS, DCH, FCPS (Pediatrics)",
+        bmdcNumber: "BMDC Reg: A-64021",
+        specialty: "নবজাতক ও শিশু রোগ বিশেষজ্ঞ",
+        chamberSchedule: "প্রতিদিন • সন্ধ্যা ৬টা – রাত ৯:৩০টা",
+        visitFee: 800,
+        image:
+          "https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&w=450&q=85",
+        availableToday: true,
+      },
+    ],
+    diagnosticTests: [
+      {
+        id: "tst-1",
+        name: "কমপ্লিট ব্লাড কাউন্ট (CBC + ESR)",
+        department: "হেমাটোলজি ল্যাব",
+        price: 450,
+        reportTime: "৪ ঘণ্টার মধ্যে রিপোর্ট",
+        homeSampleAvailable: true,
+      },
+      {
+        id: "tst-2",
+        name: "ফুল বডি হেলথ চেকআপ প্যাকেজ (১৬টি টেস্ট)",
+        department: "প্রিভেন্টিভ প্যাকেজ",
+        price: 3490,
+        reportTime: "একই দিনে ডিজিটাল রিপোর্ট",
+        homeSampleAvailable: true,
+      },
+      {
+        id: "tst-3",
+        name: "ডিজিটাল ECG ও ইকোকার্ডিওগ্রাম",
+        department: "কার্ডিওলজি ডায়াগনস্টিক",
+        price: 1800,
+        reportTime: "২ ঘণ্টার মধ্যে রিপোর্ট",
+        homeSampleAvailable: false,
+      },
+      {
+        id: "tst-4",
+        name: "লিপিড প্রোফাইল + ডায়াবেটিস (HbA1c)",
+        department: "বায়োকেমিস্ট্রি ল্যাব",
+        price: 1250,
+        reportTime: "৬ ঘণ্টার মধ্যে রিপোর্ট",
+        homeSampleAvailable: true,
+      },
+      {
+        id: "tst-5",
+        name: "৪ডি আল্ট্রাসনোগ্রাম (Whole Abdomen)",
+        department: "রেডিওলজি ও ইমেজিং",
+        price: 1600,
+        reportTime: "তাৎক্ষণিক রিপোর্ট",
+        homeSampleAvailable: false,
+      },
+    ],
+  };
+}
+
+export function buildDefaultBrandedApp(
+  name: string,
+  category: BusinessCategory,
+  primaryColor?: string
+): BrandedAppConfig {
+  const isHealth = category === "healthcare" || category === "dentist";
+  const isEdu = category === "education";
+  return {
+    enabled: true,
+    appName: isHealth
+      ? `${name} Patient App`
+      : isEdu
+      ? `${name} Student App`
+      : `${name} Official App`,
+    shortName: name.split(/\s+/)[0].slice(0, 12) || "App",
+    tagline: isHealth
+      ? "১-ট্যাপে ডাক্তার সিরিয়াল, ল্যাব টেস্ট ও ইমার্জেন্সি সাপোর্ট"
+      : isEdu
+      ? "লাইভ নোটিশ, ভর্তি আবেদন, ক্লাস রুটিন ও অভিভাবক পোর্টাল"
+      : "দ্রুত বুকিং, এক্সক্লুসিভ অফার ও সরাসরি সাপোর্ট অ্যাপ",
+    audience: isHealth ? "patient" : isEdu ? "student" : "client",
+    accentColor: primaryColor,
+  };
+}
+
 export function buildCategoryStarterProducts(category: BusinessCategory): {
   categories: string[];
   products: Product[];
@@ -746,6 +939,294 @@ export function buildCategoryStarterProducts(category: BusinessCategory): {
   bannerCta: string;
   bannerCtaEn: string;
 } {
+  if (category === "healthcare") {
+    return {
+      categories: ["হেলথ চেকআপ প্যাকেজ", "ডায়াগনস্টিক টেস্ট", "হোম কেয়ার ও কনসাল্টেশন"],
+      bannerTitle: "আধুনিক চিকিৎসা সেবা, বিশেষজ্ঞ ডাক্তার ও ২৪/৭ ইমার্জেন্সি কেয়ার",
+      bannerTitleEn: "World-Class Specialists, Diagnostics & 24/7 Emergency Care",
+      bannerSubtitle: "অনলাইনে ১-ট্যাপে ডাক্তারের সিরিয়াল নিন, বাসা থেকে ব্লাড স্যাম্পল কালেকশন বুক করুন এবং ডিজিটাল রিপোর্ট পান।",
+      bannerSubtitleEn: "Book specialist appointments in 1 tap, schedule home pathology sample collection, and get same-day digital lab reports.",
+      bannerImage: "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1400&q=85",
+      bannerCta: "ডাক্তার ও প্যাকেজ দেখুন",
+      bannerCtaEn: "Book Appointment",
+      products: [
+        {
+          id: "prd-hc-1",
+          slug: "executive-full-body-checkup",
+          name: "এক্সিকিউটিভ ফুল বডি হেলথ চেকআপ (১৬টি টেস্ট)",
+          nameEn: "Executive Full Body Health Checkup (16 Tests)",
+          description: "CBC, লিপিড প্রোফাইল, লিভার, কিডনি, ডায়াবেটিস (HbA1c), ECG ও বিশেষজ্ঞ ডাক্তার কনসাল্টেশনসহ কমপ্লিট প্যাকেজ।",
+          descriptionEn: "Comprehensive 16-test preventive health screening including CBC, Lipid, Liver, Kidney, HbA1c, ECG & specialist consultation.",
+          price: 3490,
+          compareAtPrice: 5200,
+          category: "হেলথ চেকআপ প্যাকেজ",
+          images: ["https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=900&q=85"],
+          variants: [{ name: "Collection", options: ["Hospital Visit", "Home Sample Collection"] }],
+          stock: 200,
+          lowStockThreshold: 10,
+          productType: "digital",
+          upsellProductIds: ["prd-hc-2"],
+          featured: true,
+          badge: "সবচেয়ে জনপ্রিয়",
+        },
+        {
+          id: "prd-hc-2",
+          slug: "home-blood-sample-package",
+          name: "হোম ব্লাড স্যাম্পল কালেকশন ও ডায়াবেটিস প্যানেল",
+          nameEn: "Home Blood Sample & Diabetes Care Panel",
+          description: "আমাদের সার্টিফায়েড টেকনোলজিস্ট আপনার বাসায় গিয়ে নিরাপদে স্যাম্পল সংগ্রহ করবে এবং ৬ ঘণ্টায় ডিজিটাল রিপোর্ট দেবে।",
+          descriptionEn: "Certified phlebotomist collects samples from your home with 6-hour verified digital lab reporting.",
+          price: 1250,
+          compareAtPrice: 1800,
+          category: "ডায়াগনস্টিক টেস্ট",
+          images: ["https://images.unsplash.com/photo-1581595220892-b0739db3ba8c?auto=format&fit=crop&w=900&q=85"],
+          variants: [{ name: "Slot", options: ["Morning (7AM–11AM)", "Afternoon (3PM–7PM)"] }],
+          stock: 150,
+          lowStockThreshold: 10,
+          productType: "digital",
+          upsellProductIds: [],
+          featured: true,
+          badge: "হোম সার্ভিস",
+        },
+        {
+          id: "prd-hc-3",
+          slug: "cardiac-screening-package",
+          name: "হৃদরোগ ও কার্ডিয়াক স্ক্রিনিং প্যাকেজ",
+          nameEn: "Complete Cardiac Screening & Echo Package",
+          description: "ডিজিটাল ECG, কালার ডপলার ইকোকার্ডিওগ্রাম, ট্রপোনিন-আই ও কার্ডিওলজিস্ট ভিজিট।",
+          descriptionEn: "Digital ECG, Color Doppler Echocardiogram, Lipid Profile & senior Cardiologist consultation.",
+          price: 2950,
+          compareAtPrice: 4000,
+          category: "হেলথ চেকআপ প্যাকেজ",
+          images: ["https://images.unsplash.com/photo-1530026405186-ed1f139313f8?auto=format&fit=crop&w=900&q=85"],
+          variants: [],
+          stock: 100,
+          lowStockThreshold: 5,
+          productType: "digital",
+          upsellProductIds: [],
+          featured: true,
+          badge: "কার্ডিয়াক কেয়ার",
+        },
+        {
+          id: "prd-hc-4",
+          slug: "mother-child-care-package",
+          name: "মা ও শিশু সুরক্ষা চেকআপ প্যাকেজ",
+          nameEn: "Maternity & Pediatric Wellness Package",
+          description: "গাইনি বিশেষজ্ঞ পরামর্শ, ৪ডি আল্ট্রাসনোগ্রাম ও প্রয়োজনীয় রক্ত পরীক্ষা একসাথে।",
+          descriptionEn: "Gynecology consultation, 4D Ultrasonogram and essential antenatal screening.",
+          price: 2400,
+          compareAtPrice: 3200,
+          category: "হোম কেয়ার ও কনসাল্টেশন",
+          images: ["https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=900&q=85"],
+          variants: [],
+          stock: 100,
+          lowStockThreshold: 5,
+          productType: "digital",
+          upsellProductIds: [],
+          featured: true,
+          badge: "মাতৃসেবা",
+        },
+      ],
+    };
+  }
+
+  if (category === "hospitality") {
+    return {
+      categories: ["প্রিমিয়াম রুম ও সুইট", "হানিমুন ও কাপল প্যাকেজ", "গ্রুপ ও ফ্যামিলি ট্যুর"],
+      bannerTitle: "প্রকৃতির কোলে বিলাসবহুল অবকাশ যাপন ও রিসোর্ট বুকিং",
+      bannerTitleEn: "Escape to Serene Luxury Suites & Curated Getaways",
+      bannerSubtitle: "সি-ভিউ ইনফিনিটি পুল, প্রাইভেট ভিলা, কমপ্লিমেন্টারি বাফেট ব্রেকফাস্ট এবং ১-ট্যাপ ইনস্ট্যান্ট রুম রিজার্ভেশন।",
+      bannerSubtitleEn: "Private villas, infinity pools, curated local dining, and instant check-in concierge.",
+      bannerImage: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1400&q=85",
+      bannerCta: "রুম ও প্যাকেজ দেখুন",
+      bannerCtaEn: "Explore Suites",
+      products: [
+        {
+          id: "prd-hs-1",
+          slug: "ocean-view-pool-villa",
+          name: "ওশান ভিউ প্রাইভেট পুল ভিলা (১ রাত + ব্রেকফাস্ট)",
+          nameEn: "Ocean View Private Pool Villa (1 Night + Breakfast)",
+          description: "প্রাইভেট সুইমিং পুল, সি-ভিউ ব্যালকনি, ২ জনের বাফেট ব্রেকফাস্ট ও এয়ারপোর্ট পিকআপ সুবিধা।",
+          descriptionEn: "Private plunge pool, panoramic sea balcony, complimentary buffet breakfast for two & airport transfer.",
+          price: 12500,
+          compareAtPrice: 16000,
+          category: "প্রিমিয়াম রুম ও সুইট",
+          images: ["https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=900&q=85"],
+          variants: [{ name: "Guests", options: ["2 Adults", "Family (2+2)"] }],
+          stock: 12,
+          lowStockThreshold: 2,
+          productType: "digital",
+          upsellProductIds: ["prd-hs-2"],
+          featured: true,
+          badge: "সিগনেচার ভিলা",
+        },
+        {
+          id: "prd-hs-2",
+          slug: "honeymoon-retreat-package",
+          name: "রোমান্টিক হানিমুন প্যাকেজ (২ রাত ৩ দিন)",
+          nameEn: "Romantic Honeymoon Escape (2 Nights 3 Days)",
+          description: "ক্যান্ডেললাইট ডিনার, রুম ডেকোরেশন, কাপল স্পা ও আনলিমিটেড পুল অ্যাক্সেস।",
+          descriptionEn: "Candlelight beachfront dinner, floral suite setup, couple spa session & late checkout.",
+          price: 22900,
+          compareAtPrice: 28000,
+          category: "হানিমুন ও কাপল প্যাকেজ",
+          images: ["https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=85"],
+          variants: [],
+          stock: 8,
+          lowStockThreshold: 2,
+          productType: "digital",
+          upsellProductIds: [],
+          featured: true,
+          badge: "হানিমুন অফার",
+        },
+        {
+          id: "prd-hs-3",
+          slug: "deluxe-hill-suite",
+          name: "ডিলাক্স হিল-ভিউ সুইট রুম",
+          nameEn: "Deluxe Hill-View Suite",
+          description: "সবুজ পাহাড়ের মনোরম ভিউ, কিং-সাইজ বেড, হাই-স্পিড ওয়াইফাই ও সকালের নাস্তা।",
+          descriptionEn: "Panoramic green valley views, king bedding, high-speed Wi-Fi and breakfast included.",
+          price: 6800,
+          compareAtPrice: 8500,
+          category: "প্রিমিয়াম রুম ও সুইট",
+          images: ["https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=900&q=85"],
+          variants: [],
+          stock: 20,
+          lowStockThreshold: 3,
+          productType: "digital",
+          upsellProductIds: [],
+          featured: true,
+          badge: "বেস্ট ভ্যালু",
+        },
+      ],
+    };
+  }
+
+  if (category === "realestate") {
+    return {
+      categories: ["রেডি ফ্ল্যাট", "আবাসিক প্লট", "কমার্শিয়াল স্পেস"],
+      bannerTitle: "আগামী প্রজন্মের জন্য নিরাপদ ও আধুনিক স্বপ্নের আবাসন",
+      bannerTitleEn: "Architectural Residences & Prime Investment Properties",
+      bannerSubtitle: "রাজউক অনুমোদিত রেডি অ্যাপার্টমেন্ট, লেক-ভিউ প্লট এবং সহজ ব্যাংক লোন সুবিধায় সরাসরি সাইট ভিজিট বুক করুন।",
+      bannerSubtitleEn: "RAJUK-approved luxury apartments, prime residential plots & commercial towers with flexible payment plans.",
+      bannerImage: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=85",
+      bannerCta: "প্রজেক্টগুলো দেখুন",
+      bannerCtaEn: "View Properties",
+      products: [
+        {
+          id: "prd-re-1",
+          slug: "gulshan-south-luxury-condo",
+          name: "গুলশান সাউথ লেক-ভিউ ২,৪৫০ স্কয়ার ফিট রেডি ফ্ল্যাট",
+          nameEn: "Gulshan South 2,450 Sq.Ft Lake-View Ready Condo",
+          description: "৪ বেডরুম, ৪ বাথরুম, রুফটপ সুইমিং পুল, জিম ও ২৪/৭ সিকিউরিটি। বুকিং মানি দিয়ে সরাসরি ফ্ল্যাট ভিজিট করুন।",
+          descriptionEn: "4 Bed, 4 Bath luxury residence with rooftop infinity pool, gym, and 24/7 biometric security.",
+          price: 50000,
+          compareAtPrice: 75000,
+          category: "রেডি ফ্ল্যাট",
+          images: ["https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=85"],
+          variants: [{ name: "Floor", options: ["5th Floor", "9th Floor (Lake View)"] }],
+          stock: 6,
+          lowStockThreshold: 1,
+          productType: "digital",
+          upsellProductIds: [],
+          featured: true,
+          badge: "বুকিং মানি",
+        },
+        {
+          id: "prd-re-2",
+          slug: "bashundhara-residential-plot",
+          name: "বসুন্ধরা আবাসিক এলাকা — ৫ কাঠা কর্নার প্লট",
+          nameEn: "Bashundhara R/A — 5 Katha Corner Residential Plot",
+          description: "১০০% নিষ্কণ্টক জমি, রেডি রেজিস্ট্রেশন ও প্রশস্ত রাস্তা। সাইট ভিজিট একদম ফ্রি।",
+          descriptionEn: "Ready-to-register 5 Katha south-facing corner plot with wide paved approach road.",
+          price: 25000,
+          compareAtPrice: 40000,
+          category: "আবাসিক প্লট",
+          images: ["https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=900&q=85"],
+          variants: [],
+          stock: 10,
+          lowStockThreshold: 2,
+          productType: "digital",
+          upsellProductIds: [],
+          featured: true,
+          badge: "রেডি প্লট",
+        },
+      ],
+    };
+  }
+
+  if (category === "wellness") {
+    return {
+      categories: ["ব্রাইডাল ও মেকওভার", "স্পা ও স্কিনকেয়ার", "জিম ও ফিটনেস"],
+      bannerTitle: "নিজেকে নতুনভাবে সাজিয়ে তুলুন — প্রিমিয়াম বিউটি, স্পা ও ফিটনেস স্টুডিও",
+      bannerTitleEn: "Elevate Your Glow — Bespoke Salon, Spa & Wellness Studio",
+      bannerSubtitle: "অর্গানিক ফেসিয়াল, সিগনেচার ব্রাইডাল মেকওভার, রিল্যাক্সিং স্পা ও পার্সোনাল ফিটনেস ট্রেনিং বুক করুন ১ ট্যাপে।",
+      bannerSubtitleEn: "Organic facials, signature bridal artistry, holistic spa therapy, and personal wellness coaching.",
+      bannerImage: "https://images.unsplash.com/photo-1560750588-73207b1ef5b8?auto=format&fit=crop&w=1400&q=85",
+      bannerCta: "সার্ভিস ও প্যাকেজ দেখুন",
+      bannerCtaEn: "Book Session",
+      products: [
+        {
+          id: "prd-wl-1",
+          slug: "hydra-glow-signature-facial",
+          name: "হাইড্রা-গ্লো সিগনেচার ফেসিয়াল ও স্কিন থেরাপি",
+          nameEn: "Hydra-Glow Signature Facial & Skin Therapy",
+          description: "ডিপ পোর ক্লিনজিং, কোলাজেন সিরাম ও এলইডি গ্লো ট্রিটমেন্ট — প্রথম সেশনেই দৃশ্যমান উজ্জ্বলতা।",
+          descriptionEn: "Deep pore detoxification, collagen infusion & LED radiance therapy for instant glass-skin glow.",
+          price: 2200,
+          compareAtPrice: 3200,
+          category: "স্পা ও স্কিনকেয়ার",
+          images: ["https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=900&q=85"],
+          variants: [{ name: "Duration", options: ["60 Mins", "90 Mins Deluxe"] }],
+          stock: 40,
+          lowStockThreshold: 5,
+          productType: "digital",
+          upsellProductIds: ["prd-wl-2"],
+          featured: true,
+          badge: "টপ রেটেড",
+        },
+        {
+          id: "prd-wl-2",
+          slug: "signature-bridal-makeover",
+          name: "সিগনেচার রয়্যাল ব্রাইডাল মেকওভার প্যাকেজ",
+          nameEn: "Signature Royal Bridal Makeover Package",
+          description: "এইচডি এয়ারব্রাশ মেকআপ, হেয়ারস্টাইলিং, শাড়ি ড্রেপিং ও প্রি-ব্রাইডাল স্কিন প্রিপ।",
+          descriptionEn: "HD Airbrush Bridal Makeup, custom hairstyling, draping & pre-bridal skin prep.",
+          price: 14500,
+          compareAtPrice: 18500,
+          category: "ব্রাইডাল ও মেকওভার",
+          images: ["https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=900&q=85"],
+          variants: [],
+          stock: 15,
+          lowStockThreshold: 2,
+          productType: "digital",
+          upsellProductIds: [],
+          featured: true,
+          badge: "ব্রাইডাল স্পেশাল",
+        },
+        {
+          id: "prd-wl-3",
+          slug: "monthly-vip-fitness-membership",
+          name: "ভিআইপি ফিটনেস ও জিম মেম্বারশিপ (মাসিক)",
+          nameEn: "VIP Fitness Club Monthly Membership",
+          description: "আধুনিক কার্ডিও ও স্ট্রেন্থ ইকুইপমেন্ট, পার্সোনাল ট্রেইনার গাইডেন্স এবং ডায়েট চার্ট।",
+          descriptionEn: "Full gym access, personal trainer onboarding, sauna & customized nutrition plan.",
+          price: 2800,
+          compareAtPrice: 3500,
+          category: "জিম ও ফিটনেস",
+          images: ["https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=85"],
+          variants: [],
+          stock: 60,
+          lowStockThreshold: 5,
+          productType: "digital",
+          upsellProductIds: [],
+          featured: true,
+          badge: "ফিটনেস ক্লাব",
+        },
+      ],
+    };
+  }
+
   if (category === "agency") {
     return {
       categories: ["SEO & Growth", "Meta & Google Ads", "Brand & Web"],
@@ -1402,6 +1883,16 @@ export function createNewStoreSite(params: {
       params.category === "education"
         ? buildDefaultEducationProfile(params.name, cleanBrief)
         : undefined,
+    healthcareProfile:
+      params.category === "healthcare" || params.category === "dentist"
+        ? buildDefaultHealthcareProfile(params.name, params.phone, cleanBrief)
+        : undefined,
+    brandedApp: buildDefaultBrandedApp(
+      params.name,
+      params.category,
+      getDefaultColorScheme(params.category).primary
+    ),
+    bookings: [],
     customBrief: cleanBrief || undefined,
     inlineEdits: {},
     categories: starter.categories,

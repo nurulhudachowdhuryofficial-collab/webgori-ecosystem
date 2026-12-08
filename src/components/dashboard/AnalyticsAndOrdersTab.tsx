@@ -5,15 +5,17 @@ import {
   Activity,
   AlertTriangle,
   Ban,
+  CalendarCheck2,
   Clock,
   Eye,
   Gauge,
+  MessageCircle,
   PhoneCall,
   Printer,
   ShoppingCart,
   Truck,
 } from "lucide-react";
-import { Language, Order, StoreSite } from "@/lib/types";
+import { BookingRequest, Language, Order, StoreSite } from "@/lib/types";
 
 interface Props {
   site: StoreSite;
@@ -24,6 +26,10 @@ interface Props {
     orderId: string,
     courier: "steadfast" | "pathao" | "redx" | "paperfly"
   ) => Promise<void>;
+  onUpdateBookingStatus?: (
+    bookingId: string,
+    status: BookingRequest["status"]
+  ) => Promise<void>;
 }
 
 export function AnalyticsAndOrdersTab({
@@ -32,6 +38,7 @@ export function AnalyticsAndOrdersTab({
   subView,
   onUpdateSite,
   onBookCourier,
+  onUpdateBookingStatus,
 }: Props) {
   const totalRevenue = site.orders
     .filter((o) => o.orderStatus !== "cancelled")
@@ -102,6 +109,100 @@ export function AnalyticsAndOrdersTab({
       <div className="space-y-8">
         {/* Incomplete / Abandoned Orders Auto-Capture Console */}
         <div className="glass-white rounded-3xl p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 className="text-lg sm:text-xl font-extrabold flex items-center gap-2">
+                <CalendarCheck2 className="w-5 h-5 text-[#1877F2]" />
+                <span>
+                  {site.category === "healthcare" || site.category === "dentist"
+                    ? `পেশেন্ট অ্যাপয়েন্টমেন্ট ও টেস্ট কিউ (${(site.bookings || []).length})`
+                    : site.category === "education"
+                    ? `অনলাইন ভর্তি আবেদন তালিকা (${(site.bookings || []).length})`
+                    : `অ্যাপয়েন্টমেন্ট / বুকিং রিকোয়েস্ট (${(site.bookings || []).length})`}
+                </span>
+              </h2>
+              <p className="text-xs text-zinc-500 mt-0.5">
+                রোগী, শিক্ষার্থী বা গ্রাহক ওয়েবসাইট কিংবা ব্র্যান্ডেড অ্যাপ থেকে বুকিং করলেই সাউন্ড নোটিফিকেশনসহ এখানে জমা হবে — ১ ক্লিকে কনফার্ম ও WhatsApp করুন।
+              </p>
+            </div>
+          </div>
+
+          {(site.bookings || []).length === 0 ? (
+            <div className="text-xs text-zinc-500 py-3 mb-6 border-b border-black/10">
+              এখনো কোনো নতুন অ্যাপয়েন্টমেন্ট/ভর্তি বুকিং জমা হয়নি।
+            </div>
+          ) : (
+            <div className="grid sm:grid-cols-2 gap-3 mb-6 pb-6 border-b border-black/10">
+              {(site.bookings || []).map((bk) => {
+                const waPhone = bk.customerPhone.replace(/\D/g, "").replace(/^88/, "");
+                const waMsg = encodeURIComponent(
+                  `আসসালামু আলাইকুম ${bk.customerName}, ${site.name} থেকে আপনার বুকিং (${bk.bookingNumber} — ${bk.doctorOrDepartment}, সময়: ${bk.preferredDate}) কনফার্ম করা হয়েছে। ধন্যবাদ!`
+                );
+                return (
+                  <div
+                    key={bk.id}
+                    className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-extrabold text-sm text-blue-950">
+                        {bk.bookingNumber} • {bk.customerName}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                          bk.status === "confirmed"
+                            ? "bg-emerald-600 text-white"
+                            : bk.status === "completed"
+                            ? "bg-zinc-900 text-white"
+                            : bk.status === "cancelled"
+                            ? "bg-red-600 text-white"
+                            : "bg-amber-500 text-black"
+                        }`}
+                      >
+                        {bk.status}
+                      </span>
+                    </div>
+                    <div className="text-xs text-zinc-700">
+                      📞 {bk.customerPhone} • 🗓️ {bk.preferredDate}
+                    </div>
+                    <div className="text-xs font-semibold text-zinc-800">
+                      {bk.doctorOrDepartment}
+                      {bk.feeBdt ? ` (৳${bk.feeBdt})` : ""}
+                      {bk.source === "branded_app" ? " • 📱 Branded App" : ""}
+                    </div>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {onUpdateBookingStatus && bk.status !== "confirmed" && (
+                        <button
+                          type="button"
+                          onClick={() => onUpdateBookingStatus(bk.id, "confirmed")}
+                          className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold"
+                        >
+                          ✓ কনফার্ম
+                        </button>
+                      )}
+                      {onUpdateBookingStatus && bk.status !== "completed" && (
+                        <button
+                          type="button"
+                          onClick={() => onUpdateBookingStatus(bk.id, "completed")}
+                          className="px-3 py-1.5 rounded-xl bg-zinc-900 text-white text-xs font-bold"
+                        >
+                          সম্পন্ন
+                        </button>
+                      )}
+                      <a
+                        href={`https://wa.me/88${waPhone}?text=${waMsg}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-3 py-1.5 rounded-xl bg-green-600 text-white text-xs font-bold inline-flex items-center gap-1"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                      </a>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
               <h2 className="text-lg sm:text-xl font-extrabold flex items-center gap-2">

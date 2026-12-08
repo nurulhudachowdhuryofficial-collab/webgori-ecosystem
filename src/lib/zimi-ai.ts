@@ -9,7 +9,9 @@ import {
 } from "./types";
 import {
   buildCategoryStarterProducts,
+  buildDefaultBrandedApp,
   buildDefaultEducationProfile,
+  buildDefaultHealthcareProfile,
   COLOR_THEME_PACKS,
   getDefaultColorScheme,
   THEME_CATALOG,
@@ -44,12 +46,16 @@ const CATEGORY_KEYWORDS: {
   id: BusinessCategory;
   label: string;
 }[] = [
+  { keywords: ["hospital", "diagnostic", "healthcare", "medical", "pathology", "doctor", "clinic", "হসপিটাল", "হাসপাতাল", "ডায়াগনস্টিক", "ডায়াগনস্টিক", "ডাক্তার", "ক্লিনিক", "চেম্বার", "হেলথকেয়ার", "চিকিৎসা"], id: "healthcare", label: "হসপিটাল, ডায়াগনস্টিক ও ক্লিনিক" },
   { keywords: ["school", "college", "madrasa", "madrasah", "education", "university", "institute", "স্কুল", "কলেজ", "মাদ্রাসা", "শিক্ষা", "বিশ্ববিদ্যালয়", "একাডেমি", "দাখিল", "আলিম", "হিফজ"], id: "education", label: "স্কুল, কলেজ ও মাদ্রাসা" },
-  { keywords: ["dentist", "clinic", "doctor", "ডেন্টিস্ট", "ডাক্তার", "ক্লিনিক", "দাঁত"], id: "dentist", label: "ডেন্টিস্ট ও ক্লিনিক" },
+  { keywords: ["hotel", "resort", "travel", "tour", "hospitality", "villa", "হোটেল", "রিসোর্ট", "ট্রাভেল", "ট্যুর", "ভ্রমণ"], id: "hospitality", label: "হোটেল, রিসোর্ট ও ট্রাভেল" },
+  { keywords: ["realestate", "real estate", "property", "flat", "apartment", "plot", "land", "রিয়েল এস্টেট", "ফ্ল্যাট", "প্লট", "আবাসন", "প্রপার্টি"], id: "realestate", label: "রিয়েল এস্টেট ও প্রপার্টি" },
+  { keywords: ["salon", "spa", "parlour", "parlor", "beauty", "gym", "fitness", "wellness", "স্যালন", "স্পা", "বিউটি", "পার্লার", "জিম", "ফিটনেস"], id: "wellness", label: "স্যালন, স্পা ও জিম" },
+  { keywords: ["dentist", "dental", "ডেন্টিস্ট", "দাঁত", "ডেন্টাল"], id: "dentist", label: "ডেন্টিস্ট ও ডেন্টাল কেয়ার" },
   { keywords: ["agency", "marketing", "seo", "এজেন্সি", "মার্কেটিং", "এসইও"], id: "agency", label: "ডিজিটাল মার্কেটিং এজেন্সি" },
   { keywords: ["portfolio", "পোর্টফোলিও", "ফ্রিল্যান্সার"], id: "portfolio", label: "পোর্টফোলিও" },
-  { keywords: ["restaurant", "food", "kitchen", "রেস্টুরেন্ট", "খাবার", "ফুড"], id: "restaurant", label: "রেস্টুরেন্ট ও ক্লাউড কিচেন" },
-  { keywords: ["course", "service", "coaching", "কোর্স", "সার্ভিস", "কনসালটেন্সি"], id: "services", label: "সার্ভিস ও কোর্স" },
+  { keywords: ["restaurant", "food", "kitchen", "cafe", "রেস্টুরেন্ট", "ক্যাফে", "খাবার", "ফুড"], id: "restaurant", label: "রেস্টুরেন্ট ও ক্লাউড কিচেন" },
+  { keywords: ["course", "service", "coaching", "law", "কোর্স", "সার্ভিস", "কনসালটেন্সি"], id: "services", label: "সার্ভিস ও কোর্স" },
   { keywords: ["ecommerce", "shop", "store", "watch", "panjabi", "fashion", "cosmetic", "ইকমার্স", "ই-কমার্স", "দোকান", "শপ", "ঘড়ি", "পাঞ্জাবি", "পোশাক", "কসমেটিকস"], id: "ecommerce", label: "ই-কমার্স স্টোর" },
 ];
 
@@ -88,11 +94,15 @@ function runToolCall(site: StoreSite, name: string, args: Record<string, any>, i
     const rawCat = String(args.category || "ecommerce").toLowerCase();
     const validCats: BusinessCategory[] = [
       "ecommerce",
+      "healthcare",
       "education",
+      "hospitality",
+      "restaurant",
+      "realestate",
+      "wellness",
       "agency",
       "dentist",
       "portfolio",
-      "restaurant",
       "services",
     ];
     const cat: BusinessCategory = validCats.includes(rawCat as BusinessCategory)
@@ -123,8 +133,51 @@ function runToolCall(site: StoreSite, name: string, args: Record<string, any>, i
       );
     }
 
+    if (cat === "healthcare" || cat === "dentist") {
+      site.healthcareProfile = buildDefaultHealthcareProfile(
+        site.name,
+        site.phone,
+        String(args.bannerSubtitle || args.bannerTitle || "")
+      );
+    }
+
+    site.brandedApp = buildDefaultBrandedApp(
+      site.name,
+      cat,
+      site.colorScheme.primary
+    );
+
     return {
-      summary: `"${site.name}" (${cat}) ক্যাটাগরির সম্পূর্ণ ওয়েবসাইট, ব্যানার, প্রোডাক্ট ও মানানসই ব্র্যান্ড কালার সাজানো হয়েছে`,
+      summary: `"${site.name}" (${cat}) ক্যাটাগরির সম্পূর্ণ ওয়েবসাইট, ব্যানার, ব্র্যান্ড কালার ও ব্র্যান্ডেড মোবাইল অ্যাপ (/s/${site.slug}/app) সাজানো হয়েছে`,
+    };
+  }
+
+  if (name === "add_doctor") {
+    if (!site.healthcareProfile) {
+      site.healthcareProfile = buildDefaultHealthcareProfile(site.name, site.phone);
+    }
+    const docName = String(args.name || "ডা. নতুন বিশেষজ্ঞ").trim();
+    const degree = String(args.degree || "MBBS, FCPS").trim();
+    const specialty = String(args.specialty || "মেডিসিন বিশেষজ্ঞ").trim();
+    const visitFee = Number(args.visitFee) || 800;
+    const chamberSchedule = String(
+      args.chamberSchedule || "শনি – বৃহস্পতি • বিকাল ৫টা – রাত ৯টা"
+    ).trim();
+    site.healthcareProfile.doctors.unshift({
+      id: `doc_${Date.now().toString(36)}`,
+      name: docName,
+      degree,
+      bmdcNumber: String(args.bmdcNumber || "BMDC Reg: A-55120"),
+      specialty,
+      chamberSchedule,
+      visitFee,
+      image:
+        imageUrl ||
+        "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=450&q=85",
+      availableToday: true,
+    });
+    return {
+      summary: `ডাক্তার প্রোফাইল "${docName}" (${specialty}, ফি ৳${visitFee}) যুক্ত হয়েছে`,
     };
   }
 
@@ -477,7 +530,7 @@ const TOOL_SPECS = [
   {
     name: "build_website",
     description:
-      "Rebuild or configure the user's entire website for a specific business category (ecommerce, education for school/college/madrasa, agency, dentist, portfolio, restaurant, services) with matching products/programs, banner, and distinct brand color scheme.",
+      "Rebuild or configure the user's entire website for a specific business category (ecommerce, healthcare for hospital/diagnostic/clinic/doctor, education for school/college/madrasa, hospitality for hotel/resort/travel, restaurant, realestate, wellness for salon/spa/gym, agency, dentist, portfolio, services) with matching catalog, banner, distinct brand color scheme, and Branded Mobile App.",
     parameters: {
       type: "object",
       properties: {
@@ -485,19 +538,39 @@ const TOOL_SPECS = [
           type: "string",
           enum: [
             "ecommerce",
+            "healthcare",
             "education",
+            "hospitality",
+            "restaurant",
+            "realestate",
+            "wellness",
             "agency",
             "dentist",
             "portfolio",
-            "restaurant",
             "services",
           ],
         },
-        brandName: { type: "string", description: "Optional new brand/store/institution name" },
+        brandName: { type: "string", description: "Optional new brand/store/hospital/institution name" },
         bannerTitle: { type: "string", description: "Optional custom Bangla hero headline" },
         bannerSubtitle: { type: "string", description: "Optional custom subtitle" },
       },
       required: ["category"],
+    },
+  },
+  {
+    name: "add_doctor",
+    description:
+      "Add a specialist doctor profile with degree, specialty, chamber schedule and visit fee to a Hospital, Diagnostic, or Clinic website.",
+    parameters: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "Doctor full name" },
+        degree: { type: "string", description: "Medical degrees e.g. MBBS, FCPS" },
+        specialty: { type: "string", description: "Specialty e.g. Medicine, Cardiology, Dental" },
+        visitFee: { type: "number", description: "Visit fee in BDT" },
+        chamberSchedule: { type: "string", description: "Chamber hours" },
+      },
+      required: ["name", "specialty"],
     },
   },
   {
@@ -644,9 +717,9 @@ const TOOL_SPECS = [
 ];
 
 const GEMINI_FREE_MODELS = [
-  "gemini-2.5-flash",
+  "gemini-3.5-flash-lite",
   "gemini-2.5-flash-lite",
-  "gemini-2.0-flash",
+  "gemini-2.5-flash",
 ];
 
 function isSafePublicUrl(rawUrl: string): URL | null {
@@ -804,7 +877,7 @@ async function tryGeminiToolCalling(params: {
   const systemInstruction = `You are Zimi (জিমি), an ultra-intelligent, warm, ChatGPT/Gemini-level AI assistant AND omnipotent website builder inside the Webgori platform for "${site.name}" (slug: ${site.slug}, category: ${site.category}).
 Capabilities:
 1. GENERAL CHAT & SOFTWARE EXPERT: Users can chat with you about ANYTHING — business ideas, marketing, coding, software guidance, daily questions, Bangla/English/Banglish conversation. Give thorough, genuinely helpful, accurate, human-like answers!
-2. OMNIPOTENT WEBSITE BUILDER: Whenever the user asks to build/change their website (including School/College/Madrasa via category="education"), change colors, switch theme, create a landing page, add a product, add a school notice, clone a reference website URL, update delivery charges/banner/phone, or check live orders/analytics — IMMEDIATELY call the appropriate tool(s).
+2. OMNIPOTENT WEBSITE BUILDER: Whenever the user asks to build/change their website (including Hospital/Diagnostic/Clinic via category="healthcare", School/College/Madrasa via category="education", Hotel/Resort via category="hospitality", Real Estate via category="realestate", Salon/Spa/Gym via category="wellness"), change colors, switch theme, create a landing page, add a product, add a doctor, add a school notice, clone a reference website URL, update delivery charges/banner/phone, or check live orders/analytics — IMMEDIATELY call the appropriate tool(s).
 3. VISION (PRODUCT PHOTO): If the user attached a photo, CAREFULLY INSPECT the image to identify the exact product, design, target buyer, and realistic BDT price, then call create_landing_page (or add_product / build_website) with rich, persuasive Bangla copy tailored to what you see in the photo!
 4. REFERENCE URL CLONING: If a reference website blueprint is provided below, call clone_reference_website (and build_website if category differs) to replicate its design vibe, color palette, and messaging structure for the user's brand.
 Match the user's language (natural Bangla, Banglish, or English). Never sound robotic.`;

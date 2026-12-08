@@ -4,14 +4,20 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Ambulance,
   Bell,
   BookOpen,
+  Calendar,
   Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
+  FlaskConical,
   GraduationCap,
   Heart,
+  Home,
+  Image as ImageIcon,
   MessageCircle,
   Pencil,
   Phone,
@@ -20,16 +26,19 @@ import {
   Send,
   ShieldCheck,
   ShoppingBag,
+  Smartphone,
   Sparkles,
   Star,
+  Stethoscope,
   Trash2,
   Truck,
   Users,
   X,
 } from "lucide-react";
-import { Language, OrderItem, Product, StoreSite } from "@/lib/types";
+import { BookingRequest, Language, OrderItem, Product, StoreSite } from "@/lib/types";
 import {
   buildDefaultEducationProfile,
+  buildDefaultHealthcareProfile,
   getDefaultColorScheme,
 } from "@/lib/presets";
 import { getThemeTokens } from "@/lib/theme-styles";
@@ -165,6 +174,64 @@ export function StorefrontView({
   const [cart, setCart] = useState<OrderItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
 
+  // Universal Booking Modal (Doctor Serial, Home Sample, Online Admission, Room/Table/Visit)
+  const [bookingModal, setBookingModal] = useState<{
+    open: boolean;
+    type: BookingRequest["type"];
+    targetTitle: string;
+    feeBdt?: number;
+  }>({
+    open: false,
+    type: "appointment",
+    targetTitle: "",
+  });
+  const [bkName, setBkName] = useState("");
+  const [bkPhone, setBkPhone] = useState("");
+  const [bkExtra, setBkExtra] = useState("");
+  const [bkDate, setBkDate] = useState("আগামীকাল সকাল ১০টা");
+  const [bkNotes, setBkNotes] = useState("");
+  const [bkLoading, setBkLoading] = useState(false);
+  const [bkError, setBkError] = useState("");
+  const [bkSuccess, setBkSuccess] = useState<{
+    bookingNumber: string;
+    doctorOrDepartment: string;
+    preferredDate: string;
+  } | null>(null);
+
+  const handleSubmitBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBkError("");
+    setBkLoading(true);
+    try {
+      const res = await fetch(`/api/store/${site.slug}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "submit_booking",
+          type: bookingModal.type,
+          customerName: bkName,
+          customerPhone: bkPhone,
+          customerAgeOrClass: bkExtra || undefined,
+          doctorOrDepartment: bookingModal.targetTitle || site.name,
+          preferredDate: bkDate,
+          notes: bkNotes,
+          feeBdt: bookingModal.feeBdt,
+          source: "website",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBkError(data.error || "বুকিং জমা দেওয়া যায়নি।");
+      } else {
+        setBkSuccess(data.booking);
+      }
+    } catch {
+      setBkError("নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+    } finally {
+      setBkLoading(false);
+    }
+  };
+
   // Customer Chat connected to Merchant Unified Inbox + Zimi AI
   const [chatOpen, setChatOpen] = useState(false);
   const [chatName, setChatName] = useState("");
@@ -184,6 +251,11 @@ export function StorefrontView({
   const eduProfile =
     site.category === "education"
       ? site.educationProfile || buildDefaultEducationProfile(site.name, site.customBrief)
+      : null;
+  const healthProfile =
+    site.category === "healthcare" || site.category === "dentist"
+      ? site.healthcareProfile ||
+        buildDefaultHealthcareProfile(site.name, site.phone, site.customBrief)
       : null;
   const sessionIdRef = useRef<string>("");
   const startTimeRef = useRef<number>(Date.now());
@@ -405,7 +477,7 @@ export function StorefrontView({
 
   return (
     <div
-      className="min-h-screen overflow-x-hidden transition-colors duration-300"
+      className="min-h-screen overflow-x-hidden transition-colors duration-300 pb-20 sm:pb-0"
       style={{
         backgroundColor: tokens.isDark ? "#070709" : cs.background,
         color: tokens.isDark ? "#FFFFFF" : cs.text,
@@ -421,7 +493,7 @@ export function StorefrontView({
               </span>
               <span className="text-zinc-300 hidden sm:inline">
                 {editMode
-                  ? "যেকোনো লেখা/শব্দে ক্লিক করে সরাসরি পরিবর্তন করুন (Framer Mode)"
+                  ? "যেকোনো লেখা/দাম/ডাক্তার/নোটিশে ক্লিক করে সরাসরি পরিবর্তন করুন (Framer Mode)"
                   : "আপনি আপনার নিজের ওয়েবসাইট দেখছেন"}
               </span>
               {savingInline && (
@@ -432,6 +504,24 @@ export function StorefrontView({
               )}
             </div>
             <div className="flex items-center gap-2">
+              {editMode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextUrl = window.prompt(
+                      "নতুন ব্যানার ছবির URL দিন (যেমন: https://images.unsplash.com/...):",
+                      site.bannerImage
+                    );
+                    if (nextUrl && nextUrl.trim().startsWith("http")) {
+                      saveInlineUpdate({ bannerImage: nextUrl.trim() });
+                    }
+                  }}
+                  className="px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-[11px] inline-flex items-center gap-1"
+                >
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">ব্যানার ছবি</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setEditMode((v) => !v)}
@@ -457,13 +547,28 @@ export function StorefrontView({
         </div>
       )}
 
-      {/* 1. Retail / Academic Top Offer & Hotline Bar */}
+      {/* 1. Retail / Healthcare / Academic Top Offer & Hotline Bar */}
       <div
         className="text-white text-[11px] sm:text-xs py-2 px-4 border-b border-white/10"
         style={{ backgroundColor: cs.primary }}
       >
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          {eduProfile ? (
+          {healthProfile ? (
+            <div className="font-medium flex items-center gap-2 flex-wrap">
+              <span className="px-2 py-0.5 rounded-full bg-red-600 text-white font-extrabold text-[10px] inline-flex items-center gap-1">
+                <Ambulance className="w-3 h-3" /> ২৪/৭ ইমার্জেন্সি
+              </span>
+              <span>
+                জরুরি অ্যাম্বুলেন্স ও ডাক্তার সিরিয়াল:{" "}
+                <a
+                  href={`tel:${healthProfile.emergencyPhone}`}
+                  className="underline font-extrabold"
+                >
+                  {healthProfile.emergencyPhone}
+                </a>
+              </span>
+            </div>
+          ) : eduProfile ? (
             <div className="font-medium flex items-center gap-2 flex-wrap">
               <span className="px-2 py-0.5 rounded-full bg-white/20 font-bold text-[10px]">
                 EIIN: {eduProfile.eiinNumber || "109245"}
@@ -830,9 +935,317 @@ export function StorefrontView({
         </div>
       </section>
 
+      {/* 4.4 Dedicated Hospital, Diagnostic & Clinic Healthcare Hub */}
+      {healthProfile && (
+        <section id="doctors-hub" className="max-w-7xl mx-auto px-4 sm:px-6 pt-7 pb-4 space-y-6">
+          {/* Branded White-Label Patient App Banner */}
+          <div
+            className="p-4 sm:p-5 rounded-3xl text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg"
+            style={{
+              background: `linear-gradient(135deg, ${cs.primary}, ${cs.footerBg})`,
+            }}
+          >
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center shrink-0">
+                <Smartphone className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-white/80">
+                  Official White-Label Patient App
+                </div>
+                <div className="font-extrabold text-base sm:text-lg">
+                  {site.brandedApp?.appName || `${site.name} Patient App`}
+                </div>
+                <div className="text-xs text-white/85">
+                  ১-ট্যাপে ডাক্তার সিরিয়াল, সিরিয়াল ট্র্যাকিং, রিপোর্ট রিকোয়েস্ট ও ইমার্জেন্সি কল — সরাসরি মোবাইল অ্যাপে!
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <Link
+                href={`/s/${site.slug}/app`}
+                className="px-4 py-2.5 rounded-2xl bg-white text-black font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-md hover:opacity-95 transition min-h-[44px]"
+              >
+                <Smartphone className="w-4 h-4" style={{ color: cs.primary }} />
+                <span>Patient App ওপেন করুন</span>
+              </Link>
+              <a
+                href={`tel:${healthProfile.ambulancePhone}`}
+                className="px-4 py-2.5 rounded-2xl bg-red-600 text-white font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-md hover:bg-red-700 transition min-h-[44px]"
+              >
+                <Ambulance className="w-4 h-4" />
+                <span>অ্যাম্বুলেন্স কল</span>
+              </a>
+            </div>
+          </div>
+
+          {/* 4 Healthcare Stats */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              { label: "বিশেষজ্ঞ ডাক্তার", val: healthProfile.stats.doctors, icon: Stethoscope },
+              { label: "সন্তুষ্ট রোগী", val: healthProfile.stats.patientsServed, icon: Users },
+              { label: "মেডিকেল বিভাগ", val: healthProfile.stats.departments, icon: ShieldCheck },
+              { label: "ইমার্জেন্সি সার্ভিস", val: healthProfile.stats.emergency, icon: Ambulance },
+            ].map((st) => {
+              const Icon = st.icon;
+              return (
+                <div
+                  key={st.label}
+                  className="p-4 rounded-2xl border shadow-sm flex items-center gap-3"
+                  style={{
+                    backgroundColor: tokens.isDark ? "rgba(255,255,255,0.06)" : cs.surface,
+                    borderColor: tokens.isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)",
+                  }}
+                >
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0"
+                    style={{ backgroundColor: cs.primary }}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-extrabold text-base sm:text-lg leading-none">
+                      {st.val}
+                    </div>
+                    <div className="text-[11px] opacity-70 mt-1 truncate">
+                      {st.label}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Specialist Doctors Grid */}
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: cs.primary }}>
+                  BMDC Verified Specialists
+                </span>
+                <h2 className="text-xl sm:text-2xl font-extrabold">
+                  আমাদের বিশেষজ্ঞ ডাক্তারগণ ও অনলাইন সিরিয়াল
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setBkSuccess(null);
+                  setBookingModal({
+                    open: true,
+                    type: "home_sample",
+                    targetTitle: "হোম ব্লাড স্যাম্পল কালেকশন",
+                    feeBdt: 450,
+                  });
+                }}
+                className="px-4 py-2.5 rounded-full text-xs font-bold text-white inline-flex items-center gap-1.5 min-h-[42px]"
+                style={{ backgroundColor: cs.secondary }}
+              >
+                <FlaskConical className="w-4 h-4" />
+                <span>হোম স্যাম্পল কালেকশন বুক করুন</span>
+              </button>
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {healthProfile.doctors.map((doc, dIdx) => (
+                <div
+                  key={doc.id}
+                  className="rounded-3xl border overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-lg transition"
+                  style={{
+                    backgroundColor: tokens.isDark ? "rgba(255,255,255,0.05)" : cs.surface,
+                    borderColor: tokens.isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)",
+                  }}
+                >
+                  <div>
+                    <div className="relative h-48 overflow-hidden">
+                      <img
+                        src={doc.image}
+                        alt={doc.name}
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
+                        আজ চেম্বার খোলা
+                      </span>
+                    </div>
+                    <div className="p-4 space-y-1.5">
+                      <div className="font-extrabold text-sm sm:text-base leading-snug">
+                        <InlineEditable
+                          value={doc.name}
+                          editMode={editMode}
+                          onSave={(val) => {
+                            const nextDocs = healthProfile.doctors.map((d, i) =>
+                              i === dIdx ? { ...d, name: val } : d
+                            );
+                            saveInlineUpdate({
+                              healthcareProfile: { ...healthProfile, doctors: nextDocs },
+                            });
+                          }}
+                        />
+                      </div>
+                      <div className="text-[11px] opacity-75">{doc.degree}</div>
+                      <div
+                        className="text-xs font-bold"
+                        style={{ color: cs.primary }}
+                      >
+                        {doc.specialty}
+                      </div>
+                      <div className="text-[11px] opacity-70">{doc.bmdcNumber}</div>
+                      <div className="text-[11px] opacity-80 pt-1">
+                        🕒 {doc.chamberSchedule}
+                      </div>
+                      <div className="font-extrabold text-sm pt-1">
+                        ভিজিট ফি: ৳
+                        <InlineEditable
+                          value={String(doc.visitFee)}
+                          editMode={editMode}
+                          onSave={(val) => {
+                            const num = Number(val.replace(/\D/g, "")) || doc.visitFee;
+                            const nextDocs = healthProfile.doctors.map((d, i) =>
+                              i === dIdx ? { ...d, visitFee: num } : d
+                            );
+                            saveInlineUpdate({
+                              healthcareProfile: { ...healthProfile, doctors: nextDocs },
+                            });
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="px-4 pb-4">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBkSuccess(null);
+                        setBookingModal({
+                          open: true,
+                          type: "appointment",
+                          targetTitle: `${doc.name} (${doc.specialty})`,
+                          feeBdt: doc.visitFee,
+                        });
+                      }}
+                      className="w-full py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm min-h-[44px] shadow-sm transition hover:opacity-90"
+                      style={{
+                        backgroundColor: cs.buttonBg,
+                        color: cs.buttonText,
+                      }}
+                    >
+                      ১-ট্যাপে সিরিয়াল বুক করুন →
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Pathology / Diagnostic Test Price List */}
+          <div
+            className="p-5 rounded-3xl border shadow-sm space-y-4"
+            style={{
+              backgroundColor: tokens.isDark ? "rgba(255,255,255,0.05)" : cs.surface,
+              borderColor: tokens.isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)",
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center text-white"
+                  style={{ backgroundColor: cs.secondary }}
+                >
+                  <FlaskConical className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base sm:text-lg">
+                    প্যাথলজি ও ডায়াগনস্টিক টেস্ট প্রাইস লিস্ট
+                  </h3>
+                  <p className="text-xs opacity-70">
+                    ডিজিটাল ল্যাব রিপোর্ট এবং বাসা থেকে স্যাম্পল কালেকশন সুবিধা
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {healthProfile.diagnosticTests.map((t) => (
+                <div
+                  key={t.id}
+                  className="p-3.5 rounded-2xl border flex items-center justify-between gap-3"
+                  style={{
+                    borderColor: tokens.isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)",
+                  }}
+                >
+                  <div className="min-w-0">
+                    <div className="font-bold text-xs sm:text-sm leading-snug">
+                      {t.name}
+                    </div>
+                    <div className="text-[11px] opacity-65 mt-0.5">
+                      {t.department} • {t.reportTime}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBkSuccess(null);
+                      setBookingModal({
+                        open: true,
+                        type: "home_sample",
+                        targetTitle: t.name,
+                        feeBdt: t.price,
+                      });
+                    }}
+                    className="px-3 py-2 rounded-xl text-xs font-extrabold text-white shrink-0 min-h-[40px]"
+                    style={{ backgroundColor: cs.primary }}
+                  >
+                    ৳{t.price} বুক
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* 4.5 Dedicated School, College & Madrasa Academic Hub */}
       {eduProfile && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-7 pb-4 space-y-6">
+          {/* Online Admission + Branded Student App Action Bar */}
+          <div
+            className="p-4 sm:p-5 rounded-3xl text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg"
+            style={{
+              background: `linear-gradient(135deg, ${cs.primary}, ${cs.footerBg})`,
+            }}
+          >
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-white/80">
+                অনলাইন ভর্তি ও স্টুডেন্ট পোর্টাল
+              </div>
+              <div className="font-extrabold text-base sm:text-lg mt-0.5">
+                {eduProfile.admissionHeadline}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setBkSuccess(null);
+                  setBookingModal({
+                    open: true,
+                    type: "admission",
+                    targetTitle: `${site.name} — অনলাইন ভর্তি আবেদন`,
+                  });
+                }}
+                className="px-4 py-2.5 rounded-2xl bg-white text-black font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-md min-h-[44px]"
+              >
+                <GraduationCap className="w-4 h-4" style={{ color: cs.primary }} />
+                <span>অনলাইন ভর্তি ফরম পূরণ করুন</span>
+              </button>
+              <Link
+                href={`/s/${site.slug}/app`}
+                className="px-4 py-2.5 rounded-2xl bg-white/15 border border-white/25 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 min-h-[44px]"
+              >
+                <Smartphone className="w-4 h-4" />
+                <span>Student App</span>
+              </Link>
+            </div>
+          </div>
           {/* Mobile-First 4 Academic Stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
@@ -1536,6 +1949,180 @@ export function StorefrontView({
           </div>
         </div>
       )}
+      {/* Universal Booking Modal (Doctor Serial, Home Sample, Online Admission, Room/Table/Visit) */}
+      {bookingModal.open && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white text-zinc-900 w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="font-extrabold text-base sm:text-lg">
+                  {bookingModal.type === "admission"
+                    ? "🎓 অনলাইন ভর্তি আবেদন ফরম"
+                    : bookingModal.type === "home_sample"
+                    ? "🧪 হোম স্যাম্পল টেস্ট বুকিং"
+                    : "🩺 অনলাইন সিরিয়াল / বুকিং"}
+                </h3>
+                <p className="text-xs text-zinc-500 mt-0.5">
+                  {bookingModal.targetTitle}
+                  {bookingModal.feeBdt ? ` • ফি: ৳${bookingModal.feeBdt}` : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBookingModal((b) => ({ ...b, open: false }))}
+                className="p-2 rounded-full bg-zinc-100 hover:bg-zinc-200"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {bkSuccess ? (
+              <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-3">
+                <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
+                <div className="font-extrabold text-lg text-emerald-900">
+                  আবেদন / বুকিং সফল হয়েছে!
+                </div>
+                <div className="text-sm font-extrabold text-emerald-800">
+                  বুকিং নাম্বার: {bkSuccess.bookingNumber}
+                </div>
+                <p className="text-xs text-emerald-700">
+                  {bkSuccess.doctorOrDepartment} • সময়: {bkSuccess.preferredDate}
+                </p>
+                <div className="flex gap-2">
+                  <Link
+                    href={`/s/${site.slug}/app`}
+                    className="flex-1 py-3 rounded-xl text-white font-bold text-xs text-center"
+                    style={{ backgroundColor: cs.primary }}
+                  >
+                    অ্যাপে স্ট্যাটাস দেখুন
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setBookingModal((b) => ({ ...b, open: false }))}
+                    className="px-4 py-3 rounded-xl bg-zinc-200 text-zinc-800 font-bold text-xs"
+                  >
+                    বন্ধ করুন
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitBooking} className="space-y-3">
+                {bkError && (
+                  <div className="p-2.5 rounded-xl bg-red-50 text-red-700 text-xs font-semibold">
+                    {bkError}
+                  </div>
+                )}
+                <input
+                  type="text"
+                  required
+                  value={bkName}
+                  onChange={(e) => setBkName(e.target.value)}
+                  placeholder={
+                    bookingModal.type === "admission"
+                      ? "শিক্ষার্থীর পূর্ণ নাম *"
+                      : "রোগী / গ্রাহকের পূর্ণ নাম *"
+                  }
+                  className="w-full px-3.5 py-3 rounded-xl border border-zinc-300 text-sm min-h-[44px]"
+                />
+                <input
+                  type="tel"
+                  required
+                  value={bkPhone}
+                  onChange={(e) => setBkPhone(e.target.value)}
+                  placeholder="মোবাইল নাম্বার (০১৭XXXXXXXX) *"
+                  className="w-full px-3.5 py-3 rounded-xl border border-zinc-300 text-sm min-h-[44px]"
+                />
+                <input
+                  type="text"
+                  value={bkExtra}
+                  onChange={(e) => setBkExtra(e.target.value)}
+                  placeholder={
+                    bookingModal.type === "admission"
+                      ? "কোন শ্রেণিতে ভর্তি হতে চায়? (যেমন: ষষ্ঠ / হিফজ)"
+                      : "বয়স বা লিঙ্গ (যেমন: ৩২ বছর, পুরুষ)"
+                  }
+                  className="w-full px-3.5 py-3 rounded-xl border border-zinc-300 text-sm min-h-[44px]"
+                />
+                <input
+                  type="text"
+                  value={bkDate}
+                  onChange={(e) => setBkDate(e.target.value)}
+                  placeholder="পছন্দের তারিখ ও সময়"
+                  className="w-full px-3.5 py-3 rounded-xl border border-zinc-300 text-sm min-h-[44px]"
+                />
+                <textarea
+                  rows={2}
+                  value={bkNotes}
+                  onChange={(e) => setBkNotes(e.target.value)}
+                  placeholder="পূর্ণ ঠিকানা বা অতিরিক্ত নোট (ঐচ্ছিক)"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 text-sm resize-none"
+                />
+                <button
+                  type="submit"
+                  disabled={bkLoading}
+                  className="w-full py-3.5 rounded-xl text-white font-extrabold text-sm min-h-[48px] shadow-md"
+                  style={{ backgroundColor: cs.buttonBg, color: cs.buttonText }}
+                >
+                  {bkLoading ? "সাবমিট হচ্ছে..." : "নিশ্চিত করুন ✓"}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile-First Thumb-Zone Bottom Navigation Bar (390x844 Optimized) */}
+      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-black/10 px-2 py-1.5 grid grid-cols-4 gap-1 text-zinc-700 shadow-lg">
+        <a
+          href="#"
+          className="flex flex-col items-center justify-center py-1 rounded-xl min-h-[48px]"
+          style={{ color: cs.primary }}
+        >
+          <Home className="w-5 h-5" />
+          <span className="text-[10px] font-bold mt-0.5">হোম</span>
+        </a>
+        <a
+          href={healthProfile ? "#doctors-hub" : "#catalog"}
+          className="flex flex-col items-center justify-center py-1 rounded-xl min-h-[48px]"
+        >
+          {healthProfile ? (
+            <Stethoscope className="w-5 h-5" />
+          ) : (
+            <Calendar className="w-5 h-5" />
+          )}
+          <span className="text-[10px] font-bold mt-0.5">
+            {healthProfile ? "ডাক্তার" : eduProfile ? "ভর্তি" : "পণ্য"}
+          </span>
+        </a>
+        {healthProfile || eduProfile ? (
+          <Link
+            href={`/s/${site.slug}/app`}
+            className="flex flex-col items-center justify-center py-1 rounded-xl min-h-[48px]"
+          >
+            <Smartphone className="w-5 h-5" />
+            <span className="text-[10px] font-bold mt-0.5">অ্যাপ</span>
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            className="flex flex-col items-center justify-center py-1 rounded-xl min-h-[48px] relative"
+          >
+            <ShoppingBag className="w-5 h-5" />
+            <span className="text-[10px] font-bold mt-0.5">
+              ব্যাগ ({totalItems})
+            </span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setChatOpen(true)}
+          className="flex flex-col items-center justify-center py-1 rounded-xl min-h-[48px]"
+        >
+          <MessageCircle className="w-5 h-5" />
+          <span className="text-[10px] font-bold mt-0.5">চ্যাট</span>
+        </button>
+      </nav>
     </div>
   );
 }

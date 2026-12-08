@@ -3,7 +3,7 @@ import { readDbAsync, sanitizePublicSite, writeDbAsync } from "@/lib/db";
 import { evaluateOrderRisk, normalizeBdPhone } from "@/lib/fraud-engine";
 import { buildFirstOrderEmailHtml, sendSystemEmail } from "@/lib/mailer";
 import { generateCustomerInboxReply } from "@/lib/zimi-ai";
-import { Order, OrderItem, TrackingEventLog } from "@/lib/types";
+import { BookingRequest, Order, OrderItem, TrackingEventLog } from "@/lib/types";
 
 function recordServerSideTracking(params: {
   site: Awaited<ReturnType<typeof readDbAsync>>["sites"][0];
@@ -437,6 +437,118 @@ export async function POST(
 
     await writeDbAsync(db);
     return NextResponse.json({ ok: true, thread, aiReply: aiReplyText });
+  }
+
+  // 6. Submit Appointment / Home Sample / Admission / Room / Table / Visit Booking
+  if (action === "submit_booking") {
+    const customerName = String(body.customerName || "").trim();
+    const customerPhone = normalizeBdPhone(String(body.customerPhone || ""));
+    const doctorOrDepartment = String(body.doctorOrDepartment || "General").trim();
+    const preferredDate = String(body.preferredDate || "আগামীকাল").trim();
+    const type = (body.type || "appointment") as BookingRequest["type"];
+
+    if (!customerName || customerPhone.length < 10) {
+      return NextResponse.json(
+        { error: "অনুগ্রহ করে আপনার নাম এবং সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন।" },
+        { status: 400 }
+      );
+    }
+
+    if (!Array.isArray(site.bookings)) {
+      site.bookings = [];
+    }
+
+    const prefixMap: Record<BookingRequest["type"], string> = {
+      appointment: "APT",
+      home_sample: "LAB",
+      admission: "ADM",
+      room_booking: "RM",
+      table_reservation: "TBL",
+      site_visit: "VST",
+      consultation: "CNS",
+    };
+    const bookingNumber = `${prefixMap[type] || "BK"}-${101 + site.bookings.length}`;
+    const newBooking: BookingRequest = {
+      id: `bk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+      bookingNumber,
+      type,
+      customerName,
+      customerPhone,
+      customerAgeOrClass: body.customerAgeOrClass
+        ? String(body.customerAgeOrClass).trim()
+        : undefined,
+      doctorOrDepartment,
+      preferredDate,
+      notes: body.notes ? String(body.notes).trim().slice(0, 400) : undefined,
+      feeBdt: typeof body.feeBdt === "number" ? body.feeBdt : undefined,
+      status: "pending",
+      source: body.source === "branded_app" ? "branded_app" : "website",
+      createdAt: new Date().toISOString(),
+    };
+
+    site.bookings.unshift(newBooking);
+
+    const typeLabelBn: Record<BookingRequest["type"], string> = {
+      appointment: "নতুন ডাক্তার সিরিয়াল বুকিং",
+      home_sample: "হোম স্যাম্পল কালেকশন বুকিং",
+      admission: "নতুন অনলাইন ভর্তি আবেদন",
+      room_booking: "নতুন রুম/প্যাকেজ বুকিং",
+      table_reservation: "টেবিল রিজার্ভেশন",
+      site_visit: "প্রপার্টি সাইট ভিজিট বুকিং",
+      consultation: "কনসাল্টেশন বুকিং",
+    };
+
+    site.notifications.unshift({
+      id: `notif_bk_${Date.now()}`,
+      title: `🔔 ${typeLabelBn[type]} (${bookingNumber})`,
+      message: `${customerName} (${customerPhone}) — ${doctorOrDepartment} • তারিখ: ${preferredDate}`,
+      type: "order",
+      read: false,
+      soundType: "order_chime",
+      createdAt: new Date().toISOString(),
+    });
+
+    await writeDbAsync(db);
+    return NextResponse.json({
+      ok: true,
+      booking: {
+        bookingNumber: newBooking.bookingNumber,
+        type: newBooking.type,
+        doctorOrDepartment: newBooking.doctorOrDepartment,
+        preferredDate: newBooking.preferredDate,
+        status: newBooking.status,
+      },
+    });
+  }
+
+  // 7. Track Serial / Admission Status (Privacy-Safe: Requires exact bookingNumber + phone)
+  if (action === "check_booking_status") {
+    const queryCode = String(body.bookingNumber || "").trim().toUpperCase();
+    const queryPhone = normalizeBdPhone(String(body.customerPhone || ""));
+    const bookings = Array.isArray(site.bookings) ? site.bookings : [];
+    const matched = bookings.find(
+      (b) =>
+        b.bookingNumber.toUpperCase() === queryCode &&
+        (queryPhone.length >= 4 && b.customerPhone.endsWith(queryPhone.slice(-4)))
+    );
+    if (!matched) {
+      return NextResponse.json(
+        { error: "সঠিক সিরিয়াল/বুকিং নাম্বার ও মোবাইল নাম্বার পাওয়া যায়নি।" },
+        { status: 404 }
+      );
+    }
+    return NextResponse.json({
+      ok: true,
+      booking: {
+        bookingNumber: matched.bookingNumber,
+        type: matched.type,
+        customerName: matched.customerName,
+        doctorOrDepartment: matched.doctorOrDepartment,
+        preferredDate: matched.preferredDate,
+        status: matched.status,
+        createdAt: matched.createdAt,
+      },
+    });
   }
 
   return NextResponse.json({ error: "Unknown store action" }, { status: 400 });

@@ -48,6 +48,7 @@ export default function MerchantDashboardPage() {
   const [copied, setCopied] = useState(false);
 
   const prevOrderCountRef = useRef<number | null>(null);
+  const prevBookingCountRef = useRef<number | null>(null);
 
   const fetchSession = useCallback(async () => {
     try {
@@ -61,16 +62,22 @@ export default function MerchantDashboardPage() {
       setSite(data.site);
       setEmails(data.emails || []);
 
-      // Play custom order chime automatically if a new order arrived!
+      // Play custom order chime automatically if a new order or booking/appointment/admission arrived!
       const currentOrders = data.site.orders.length;
-      if (
+      const currentBookings = Array.isArray(data.site.bookings)
+        ? data.site.bookings.length
+        : 0;
+      const hasNewOrder =
         prevOrderCountRef.current !== null &&
-        currentOrders > prevOrderCountRef.current &&
-        data.user.customSoundEnabled
-      ) {
+        currentOrders > prevOrderCountRef.current;
+      const hasNewBooking =
+        prevBookingCountRef.current !== null &&
+        currentBookings > prevBookingCountRef.current;
+      if ((hasNewOrder || hasNewBooking) && data.user.customSoundEnabled) {
         playWebgoriSound("order_chime");
       }
       prevOrderCountRef.current = currentOrders;
+      prevBookingCountRef.current = currentBookings;
     } finally {
       setLoading(false);
     }
@@ -87,6 +94,26 @@ export default function MerchantDashboardPage() {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ updates }),
+    });
+    const data = await res.json();
+    if (res.ok && data.site) {
+      setSite(data.site);
+      playWebgoriSound("zimi_pulse");
+    }
+  };
+
+  const handleUpdateBookingStatus = async (
+    bookingId: string,
+    status: "pending" | "confirmed" | "completed" | "cancelled"
+  ) => {
+    const res = await fetch("/api/site", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        specialAction: "update_booking_status",
+        bookingId,
+        status,
+      }),
     });
     const data = await res.json();
     if (res.ok && data.site) {
@@ -398,6 +425,7 @@ export default function MerchantDashboardPage() {
             subView={activeNav}
             onUpdateSite={handleUpdateSite}
             onBookCourier={handleBookCourier}
+            onUpdateBookingStatus={handleUpdateBookingStatus}
           />
         )}
 

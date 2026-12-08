@@ -6,15 +6,23 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
+  Building2,
   Check,
   Download,
   ExternalLink,
+  GraduationCap,
+  Home,
   Layers,
   Lock,
   Mic,
+  MicOff,
+  Palmtree,
   ShieldCheck,
+  Smartphone,
   Sparkles,
+  Stethoscope,
   Store,
+  Tag,
   TrendingUp,
 } from "lucide-react";
 import {
@@ -34,24 +42,91 @@ const ROTATING_HERO_PHRASES = [
     bnSub: "প্রিমিয়াম অনলাইন শপ ও Fashion Store",
   },
   {
+    enScript: "Modern Hospital",
+    enSerif: "& Patient App.",
+    bnSub: "ডাক্তার সিরিয়াল, ল্যাব টেস্ট ও ব্র্যান্ডেড মোবাইল অ্যাপ",
+  },
+  {
+    enScript: "Smart School",
+    enSerif: "& Madrasa.",
+    bnSub: "অনলাইন ভর্তি, নোটিশ বোর্ড ও স্টুডেন্ট অ্যাপ",
+  },
+  {
+    enScript: "Luxury Resort",
+    enSerif: "& Travel.",
+    bnSub: "রুম বুকিং, ট্যুর প্যাকেজ ও ইনস্ট্যান্ট কনসিয়ার্জ",
+  },
+  {
     enScript: "High-Converting",
     enSerif: "Sales Funnel.",
     bnSub: "আনলিমিটেড AI Landing Page মুহূর্তেই",
   },
+];
+
+const LIVE_DEMO_TABS = [
   {
-    enScript: "Digital Marketing",
-    enSerif: "Agency.",
-    bnSub: "সার্ভিস প্যাকেজ ও Client Booking সাইট",
+    id: "ecommerce" as const,
+    labelBn: "ই-কমার্স শপ",
+    labelEn: "E-Commerce",
+    icon: Store,
+    badge: "Royal Emerald • 0% Commission",
+    title: "Royal Atelier BD",
+    subtitle:
+      "স্লাইডিং অফার ব্যানার, ছবিসহ মেগা ক্যাটাগরি, ফ্ল্যাশ ডিল, ১-ক্লিক ল্যান্ডিং পেজ ও থ্যাংক-ইউ আপসেল।",
+    image:
+      "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1000&q=85",
+    liveUrl: "/s/obsidian-bd",
+    secondaryUrl: "/s/obsidian-bd/lp/sapphire-chronograph",
+    secondaryLabel: "লাইভ সেলস ফানেল দেখুন",
+    highlights: ["ক্যাশ অন ডেলিভারি ও ফ্রড গার্ড", "Steadfast / Pathao ১-ক্লিক", "১৫টি ১-ক্লিক কালার প্যাক"],
   },
   {
-    enScript: "Modern Healthcare",
-    enSerif: "Clinic.",
-    bnSub: "ডেন্টিস্ট, চেম্বার ও Appointment সিস্টেম",
+    id: "healthcare" as const,
+    labelBn: "হসপিটাল ও অ্যাপ",
+    labelEn: "Hospital & App",
+    icon: Stethoscope,
+    badge: "Trust Blue • White-Label Patient App",
+    title: "লাইফকেয়ার স্পেশালাইজড হসপিটাল",
+    subtitle:
+      "বিশেষজ্ঞ ডাক্তার তালিকা, ১-ট্যাপ অনলাইন সিরিয়াল, প্যাথলজি টেস্ট প্রাইস লিস্ট, ২৪/৭ অ্যাম্বুলেন্স ও আলাদা পেশেন্ট মোবাইল অ্যাপ!",
+    image:
+      "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1000&q=85",
+    liveUrl: "/s/evercare-dhaka",
+    secondaryUrl: "/s/evercare-dhaka/app",
+    secondaryLabel: "Branded Patient App দেখুন",
+    highlights: ["১-ট্যাপ ডাক্তার সিরিয়াল বুকিং", "হোম স্যাম্পল কালেকশন", "আলাদা ইনস্টলেবল Patient App"],
   },
   {
-    enScript: "Signature Creator",
-    enSerif: "Portfolio.",
-    bnSub: "পার্সোনাল ব্র্যান্ড ও Freelance Studio",
+    id: "education" as const,
+    labelBn: "স্কুল / মাদ্রাসা",
+    labelEn: "School / Madrasa",
+    icon: GraduationCap,
+    badge: "Midnight Sapphire • Student Portal",
+    title: "আল-আমিন মডেল স্কুল ও মাদ্রাসা",
+    subtitle:
+      "EIIN হেডার, লাইভ নোটিশ বোর্ড, অনলাইন ভর্তি ফরম, সম্মানিত শিক্ষকমণ্ডলী এবং অভিভাবকদের জন্য আলাদা স্টুডেন্ট অ্যাপ।",
+    image:
+      "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1000&q=85",
+    liveUrl: "/s/al-amin-academy",
+    secondaryUrl: "/s/al-amin-academy/app",
+    secondaryLabel: "Student App দেখুন",
+    highlights: ["অনলাইন ভর্তি আবেদন ও অ্যালার্ট", "ডাইনামিক নোটিশ বোর্ড", "অভিভাবক ও স্টুডেন্ট অ্যাপ"],
+  },
+  {
+    id: "hospitality" as const,
+    labelBn: "রিসোর্ট ও হোটেল",
+    labelEn: "Resort & Hotel",
+    icon: Palmtree,
+    badge: "Ocean Teal • Instant Concierge",
+    title: "কোরাল বে সি-ভিউ রিসোর্ট",
+    subtitle:
+      "প্রাইভেট পুল ভিলা, হানিমুন প্যাকেজ, ফটো গ্যালারি এবং সরাসরি চেক-ইন/চেক-আউট রুম রিজার্ভেশন সিস্টেম।",
+    image:
+      "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1000&q=85",
+    liveUrl: "/s/coral-bay-resort",
+    secondaryUrl: "/s/coral-bay-resort/app",
+    secondaryLabel: "Guest App দেখুন",
+    highlights: ["রুম ও ভিলা প্যাকেজ বুকিং", "কাপল ও ফ্যামিলি ট্যুর ডিল", "হোয়াটসঅ্যাপ ভিআইপি কনসিয়ার্জ"],
   },
 ];
 
@@ -102,6 +177,35 @@ export default function WebgoriLandingPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [infoMsg, setInfoMsg] = useState("");
+  const [activeDemoTab, setActiveDemoTab] = useState<
+    "ecommerce" | "healthcare" | "education" | "hospitality"
+  >("healthcare");
+  const [voiceBriefActive, setVoiceBriefActive] = useState(false);
+
+  const toggleVoiceBrief = () => {
+    if (typeof window === "undefined") return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setInfoMsg("ভয়েস ইনপুট ব্যবহার করতে Chrome ব্রাউজার ব্যবহার করুন।");
+      return;
+    }
+    const rec = new SpeechRec();
+    rec.lang = "bn-BD";
+    rec.interimResults = false;
+    rec.continuous = false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    rec.onresult = (event: any) => {
+      const text = event.results?.[0]?.[0]?.transcript || "";
+      if (text) {
+        setCustomBrief((prev) => (prev ? `${prev} ${text}` : text));
+      }
+    };
+    rec.onend = () => setVoiceBriefActive(false);
+    rec.onerror = () => setVoiceBriefActive(false);
+    setVoiceBriefActive(true);
+    rec.start();
+  };
 
   // Dynamic rotating hero & header text intervals
   useEffect(() => {
@@ -246,7 +350,7 @@ export default function WebgoriLandingPage() {
   const currentHero = ROTATING_HERO_PHRASES[phraseIdx];
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA] text-[#050505] subtle-grid relative">
+    <div className="min-h-screen bg-[#F7F8FA] text-[#050505] subtle-grid relative overflow-x-hidden pb-24 lg:pb-0">
       {/* Top Animated Dynamic Announcement Bar */}
       <div className="bg-[#050505] text-white h-9 flex items-center justify-center px-4 overflow-hidden border-b border-white/10">
         <AnimatePresence mode="wait">
@@ -583,22 +687,40 @@ export default function WebgoriLandingPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-zinc-700 mb-1 flex items-center justify-between">
+                  <label className="text-xs font-bold text-zinc-700 mb-1 flex items-center justify-between gap-2">
                     <span>
                       {lang === "bn"
-                        ? "Tell me more about what you want (আপনি কেমন ওয়েবসাইট চান?)"
+                        ? "Tell me more about what you want"
                         : "Tell me more about what you want"}
                     </span>
-                    <span className="text-[10px] font-bold text-[#1877F2]">
-                      AI Auto-Tailor
-                    </span>
+                    <button
+                      type="button"
+                      onClick={toggleVoiceBrief}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold transition ${
+                        voiceBriefActive
+                          ? "bg-red-500 text-white animate-pulse"
+                          : "bg-[#1877F2]/10 text-[#1877F2] hover:bg-[#1877F2]/20"
+                      }`}
+                    >
+                      {voiceBriefActive ? (
+                        <>
+                          <MicOff className="w-3 h-3" /> শুনছি...
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="w-3 h-3" /> ভয়েসে বলুন
+                        </>
+                      )}
+                    </button>
                   </label>
                   <textarea
                     rows={2}
                     value={customBrief}
                     onChange={(e) => setCustomBrief(e.target.value)}
                     placeholder={
-                      category === "education"
+                      category === "healthcare"
+                        ? "যেমন: আমাদের ডায়াগনস্টিক ও হসপিটালের জন্য ডাক্তার সিরিয়াল, টেস্ট লিস্ট ও পেশেন্ট অ্যাপসহ নীল রঙের ওয়েবসাইট চাই..."
+                        : category === "education"
                         ? lang === "bn"
                           ? "যেমন: আমাদের আল-আমিন দাখিল মাদ্রাসার জন্য ভর্তি নোটিশ, শিক্ষক তালিকা ও রুটিনসহ নীল রঙের ওয়েবসাইট চাই..."
                           : "e.g. Modern website for our high school / madrasa with online admission, notice board & results..."
@@ -707,123 +829,118 @@ export default function WebgoriLandingPage() {
         </div>
       </div>
 
-      {/* Flagship Live Client Demo E-Commerce Website & Demo Landing Page Showcase */}
-      <section id="live-demos" className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+      {/* Interactive 1-Click Multi-Industry Live Demo Showcase (Zero Clone Guarantee) */}
+      <section id="live-demos" className="max-w-7xl mx-auto px-4 sm:px-6 py-14 sm:py-16">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="glass-obsidian rounded-[38px] p-7 sm:p-12 text-white"
+          className="glass-obsidian rounded-[32px] sm:rounded-[38px] p-5 sm:p-10 text-white"
         >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
             <div>
               <span className="font-cursive-accent text-2xl text-[#1877F2]">
-                Live Client Brand Showcases
+                1-Click Live Previews
               </span>
               <h2 className="text-2xl sm:text-4xl font-bold tracking-tight mt-1">
                 {lang === "bn"
-                  ? "ক্লায়েন্টদের জন্য তৈরি হওয়া আসল E-Commerce Store ও Landing Page দেখুন"
-                  : "Experience Authentic Client Storefronts & Sales Funnels"}
+                  ? "প্রতিটি ইন্ডাস্ট্রির জন্য সম্পূর্ণ আলাদা ডিজাইন ও ব্র্যান্ডেড অ্যাপ"
+                  : "Authentic Industry Websites & White-Label Mobile Apps"}
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-zinc-400 max-w-md">
               {lang === "bn"
-                ? "আমাদের মেন সাইট থেকে সম্পূর্ণ আলাদা—স্লাইডিং ব্যানার, ছবিসহ Category Bar, Search, Flash Deal ও ৮টি প্রোডাক্টসহ আসল ব্র্যান্ড শপ!"
-                : "Complete retail brand experience with auto-sliding hero banners, visual category circles, live search, flash deals & 1-click upsells."}
+                ? "কোনো ক্লায়েন্টের ওয়েবসাইট Webgori-এর মতো হবে না! নিচের যেকোনো ক্যাটাগরিতে ১ ক্লিক করে লাইভ প্রিভিউ দেখুন।"
+                : "Zero clone guarantee — each industry gets its own color palette, layout flow, and Branded Mobile App."}
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-5">
-            <Link
-              href="/s/obsidian-bd"
-              className="group rounded-3xl bg-white/[0.06] border border-white/12 p-6 hover:bg-white/[0.12] hover:-translate-y-1 transition-all flex flex-col justify-between"
-            >
-              <div>
-                <img
-                  src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=900&q=85"
-                  alt="Obsidian Maison Demo Store"
-                  className="w-full h-44 object-cover rounded-2xl mb-5 group-hover:scale-[1.03] transition duration-500"
-                />
-                <span className="text-[11px] uppercase tracking-widest text-[#1877F2] font-bold">
-                  Full E-Commerce Brand Store
-                </span>
-                <h3 className="text-xl font-bold mt-1">
-                  Obsidian{" "}
-                  <span className="font-luxury-italic text-2xl font-normal">
-                    Maison
-                  </span>{" "}
-                  BD
-                </h3>
-                <p className="text-xs text-zinc-300 mt-1.5 leading-relaxed">
-                  স্লাইডিং অফার ব্যানার, ৫টি ছবিসহ Category, Product Search, Flash Timer এবং ৮টি প্রিমিয়াম কালেকশন।
-                </p>
-              </div>
-              <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-[#1877F2]">
-                <span>লাইভ Demo E-Commerce সাইট দেখুন</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </div>
-            </Link>
-
-            <Link
-              href="/s/obsidian-bd/lp/sapphire-chronograph"
-              className="group rounded-3xl bg-white/[0.06] border border-white/12 p-6 hover:bg-white/[0.12] hover:-translate-y-1 transition-all flex flex-col justify-between"
-            >
-              <div>
-                <img
-                  src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=85"
-                  alt="Sapphire Chronograph Landing Page"
-                  className="w-full h-44 object-cover rounded-2xl mb-5 group-hover:scale-[1.03] transition duration-500"
-                />
-                <span className="text-[11px] uppercase tracking-widest text-[#1877F2] font-bold">
-                  High-Converting Sales Funnel
-                </span>
-                <h3 className="text-xl font-bold mt-1">
-                  Sapphire{" "}
-                  <span className="font-luxury-italic text-2xl font-normal">
-                    Chronograph
-                  </span>{" "}
-                  LP
-                </h3>
-                <p className="text-xs text-zinc-300 mt-1.5 leading-relaxed">
-                  সিঙ্গেল প্রোডাক্ট সেলস ফানেল—উপরে কাউন্টডাউন টাইমার, রিভিউ এবং নিচে সরাসরি ১-ধাপে COD অর্ডার ফর্ম!
-                </p>
-              </div>
-              <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-[#1877F2]">
-                <span>লাইভ Demo Landing Page দেখুন</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </div>
-            </Link>
-
-            <Link
-              href="/s/obsidian-bd/p/obsidian-royal-panjabi"
-              className="group rounded-3xl bg-white/[0.06] border border-white/12 p-6 hover:bg-white/[0.12] hover:-translate-y-1 transition-all flex flex-col justify-between"
-            >
-              <div>
-                <img
-                  src="https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=900&q=85"
-                  alt="Product & Upsell Flow"
-                  className="w-full h-44 object-cover rounded-2xl mb-5 group-hover:scale-[1.03] transition duration-500"
-                />
-                <span className="text-[11px] uppercase tracking-widest text-[#1877F2] font-bold">
-                  Product + 1-Click Thank-You Upsell
-                </span>
-                <h3 className="text-xl font-bold mt-1">
-                  Royal{" "}
-                  <span className="font-luxury-italic text-2xl font-normal">
-                    Panjabi
-                  </span>{" "}
-                  + সেলোয়ার আপসেল
-                </h3>
-                <p className="text-xs text-zinc-300 mt-1.5 leading-relaxed">
-                  এই পাঞ্জাবিটি অর্ডার করলেই Thank You পেজে দেখবেন ১-ক্লিকে ম্যাচিং পায়জামা/সেলোয়ার যুক্ত করার জাদু!
-                </p>
-              </div>
-              <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-[#1877F2]">
-                <span>Product ও Upsell টেস্ট করুন</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </div>
-            </Link>
+          {/* Interactive Switcher Pills */}
+          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-6">
+            {LIVE_DEMO_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeDemoTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveDemoTab(tab.id)}
+                  className={`px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2 shrink-0 min-h-[44px] transition ${
+                    active
+                      ? "bg-white text-black shadow-lg"
+                      : "bg-white/10 text-zinc-200 hover:bg-white/20"
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{lang === "bn" ? tab.labelBn : tab.labelEn}</span>
+                </button>
+              );
+            })}
           </div>
+
+          {/* Active Interactive Preview Card */}
+          {(() => {
+            const activeDemo =
+              LIVE_DEMO_TABS.find((t) => t.id === activeDemoTab) ||
+              LIVE_DEMO_TABS[0];
+            return (
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeDemo.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -12 }}
+                  transition={{ duration: 0.28 }}
+                  className="grid lg:grid-cols-12 gap-6 items-center bg-white/[0.06] border border-white/12 rounded-3xl p-4 sm:p-6"
+                >
+                  <div className="lg:col-span-6 overflow-hidden rounded-2xl relative">
+                    <img
+                      src={activeDemo.image}
+                      alt={activeDemo.title}
+                      className="w-full h-56 sm:h-72 object-cover rounded-2xl"
+                    />
+                    <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-black/75 backdrop-blur-md text-[11px] font-bold text-white border border-white/15">
+                      {activeDemo.badge}
+                    </span>
+                  </div>
+                  <div className="lg:col-span-6 space-y-4">
+                    <h3 className="text-2xl sm:text-3xl font-extrabold">
+                      {activeDemo.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                      {activeDemo.subtitle}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {activeDemo.highlights.map((h) => (
+                        <span
+                          key={h}
+                          className="px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-[11px] font-semibold text-zinc-100"
+                        >
+                          ✓ {h}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap gap-3 pt-2">
+                      <Link
+                        href={activeDemo.liveUrl}
+                        className="px-5 py-3 rounded-full bg-white text-black font-extrabold text-xs sm:text-sm inline-flex items-center gap-2 hover:bg-zinc-200 transition min-h-[44px]"
+                      >
+                        <span>লাইভ ওয়েবসাইট দেখুন</span>
+                        <ExternalLink className="w-4 h-4" />
+                      </Link>
+                      <Link
+                        href={activeDemo.secondaryUrl}
+                        className="px-5 py-3 rounded-full bg-[#1877F2] text-white font-extrabold text-xs sm:text-sm inline-flex items-center gap-2 hover:opacity-95 transition min-h-[44px]"
+                      >
+                        <Smartphone className="w-4 h-4" />
+                        <span>{activeDemo.secondaryLabel}</span>
+                      </Link>
+                    </div>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            );
+          })()}
         </motion.div>
       </section>
 
@@ -1337,6 +1454,52 @@ export default function WebgoriLandingPage() {
           </div>
         </div>
       )}
+      {/* Mobile-First Thumb-Zone Bottom Navigation Bar (Apple/Google Style) */}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-black/10 px-2 py-1.5 grid grid-cols-5 gap-1 text-zinc-700 shadow-lg">
+        <a
+          href="#"
+          className="flex flex-col items-center justify-center py-1 rounded-xl min-h-[48px] text-[#050505]"
+        >
+          <Home className="w-5 h-5" />
+          <span className="text-[10px] font-bold mt-0.5">হোম</span>
+        </a>
+        <a
+          href="#live-demos"
+          className="flex flex-col items-center justify-center py-1 rounded-xl min-h-[48px]"
+        >
+          <Building2 className="w-5 h-5" />
+          <span className="text-[10px] font-bold mt-0.5">ডেমো</span>
+        </a>
+        <a
+          href="#instant-create"
+          className="flex flex-col items-center justify-center py-1 rounded-2xl min-h-[48px] bg-[#050505] text-white shadow-md"
+        >
+          <Sparkles className="w-5 h-5 text-[#1877F2]" />
+          <span className="text-[10px] font-extrabold mt-0.5">তৈরি</span>
+        </a>
+        <a
+          href="#pricing"
+          className="flex flex-col items-center justify-center py-1 rounded-xl min-h-[48px]"
+        >
+          <Tag className="w-5 h-5" />
+          <span className="text-[10px] font-bold mt-0.5">প্রাইসিং</span>
+        </a>
+        <button
+          type="button"
+          onClick={() => {
+            if (isLoggedIn) {
+              router.push("/dashboard");
+            } else {
+              setAuthMode("login");
+              setShowAuthModal(true);
+            }
+          }}
+          className="flex flex-col items-center justify-center py-1 rounded-xl min-h-[48px]"
+        >
+          <Lock className="w-5 h-5" />
+          <span className="text-[10px] font-bold mt-0.5">স্টুডিও</span>
+        </button>
+      </nav>
     </div>
   );
 }

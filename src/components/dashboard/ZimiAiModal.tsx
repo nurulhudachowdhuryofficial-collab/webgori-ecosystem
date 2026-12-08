@@ -213,7 +213,7 @@ export function ZimiAiModal({
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                   <span>
                     {m.engine === "gemini_tools"
-                      ? "Gemini Vision + Tool AI"
+                      ? "Gemini 3.5 Flash-Lite • Vision & Tools"
                       : m.engine === "groq_tools"
                       ? "Groq Llama 70B AI"
                       : "Zimi Smart Engine"}
@@ -233,10 +233,11 @@ export function ZimiAiModal({
         {/* Quick 1-Tap Voice/Text Suggestions */}
         <div className="px-4 py-2.5 flex gap-2 overflow-x-auto border-t border-white/10 bg-white/[0.02] no-scrollbar">
           {[
+            "আমাদের লাইফকেয়ার ডায়াগনস্টিক ও হসপিটালের ওয়েবসাইট বানাও",
             "আমাদের আল-আমিন দাখিল মাদ্রাসার জন্য ওয়েবসাইট বানাও",
+            "কক্সবাজারের কোরাল বে রিসোর্টের ওয়েবসাইট বানাও",
             "https://apple.com এর মতো মিনিমাল ডিজাইনে আমার ওয়েবসাইট সাজাও",
             "ওয়েবসাইটের কালার Rose & Cream করে দাও",
-            "আজকে কয়টা অর্ডার এসেছে ও পারফরম্যান্স কেমন?",
             "ফেসবুক অ্যাডে সেলস বাড়ানোর ৫টি সেরা টিপস দাও",
             "১৪৯০ টাকায় একটি স্পেশাল ল্যান্ডিং পেজ বানাও",
           ].map((q) => (

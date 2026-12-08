@@ -2,12 +2,84 @@ export type Language = "bn" | "en";
 
 export type BusinessCategory =
   | "ecommerce"
+  | "healthcare"
   | "education"
+  | "hospitality"
+  | "restaurant"
+  | "realestate"
+  | "wellness"
   | "agency"
   | "dentist"
   | "portfolio"
-  | "restaurant"
   | "services";
+
+export interface HealthcareDoctor {
+  id: string;
+  name: string;
+  degree: string;
+  bmdcNumber: string;
+  specialty: string;
+  chamberSchedule: string;
+  visitFee: number;
+  image: string;
+  availableToday: boolean;
+}
+
+export interface DiagnosticTest {
+  id: string;
+  name: string;
+  department: string;
+  price: number;
+  reportTime: string;
+  homeSampleAvailable: boolean;
+}
+
+export interface HealthcareProfile {
+  facilityType: "hospital" | "diagnostic" | "clinic" | "dental";
+  emergencyPhone: string;
+  ambulancePhone: string;
+  departments: string[];
+  doctors: HealthcareDoctor[];
+  diagnosticTests: DiagnosticTest[];
+  stats: {
+    doctors: string;
+    patientsServed: string;
+    departments: string;
+    emergency: string;
+  };
+}
+
+export interface BrandedAppConfig {
+  enabled: boolean;
+  appName: string;
+  shortName: string;
+  tagline: string;
+  audience: "patient" | "student" | "client";
+  accentColor?: string;
+}
+
+export interface BookingRequest {
+  id: string;
+  bookingNumber: string;
+  type:
+    | "appointment"
+    | "home_sample"
+    | "admission"
+    | "room_booking"
+    | "table_reservation"
+    | "site_visit"
+    | "consultation";
+  customerName: string;
+  customerPhone: string;
+  customerAgeOrClass?: string;
+  doctorOrDepartment: string;
+  preferredDate: string;
+  notes?: string;
+  feeBdt?: number;
+  status: "pending" | "confirmed" | "completed" | "cancelled";
+  source: "website" | "branded_app";
+  createdAt: string;
+}
 
 export interface EducationNotice {
   id: string;
@@ -414,6 +486,9 @@ export interface StoreSite {
   };
   colorScheme?: BrandColorScheme;
   educationProfile?: EducationProfile;
+  healthcareProfile?: HealthcareProfile;
+  brandedApp?: BrandedAppConfig;
+  bookings?: BookingRequest[];
   customBrief?: string;
   referenceUrl?: string;
   inlineEdits?: Record<string, string>;
