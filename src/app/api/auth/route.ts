@@ -4,11 +4,13 @@ import {
   generateResetToken,
   getAuthenticatedUser,
   getSessionCookieName,
+  getSessionCookieOptions,
   hashPassword,
   hashResetToken,
   signSessionToken,
   verifyPassword,
 } from "@/lib/auth";
+import { getClientIp, rateLimit, readJsonBody } from "@/lib/security";
 import { createNewStoreSite } from "@/lib/presets";
 import { buildWelcomeEmailHtml, sendSystemEmail } from "@/lib/mailer";
 import { BusinessCategory, PlanId, UserAccount } from "@/lib/types";
@@ -41,8 +43,21 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
-  const action = body.action as string;
+  const body = await readJsonBody<Record<string, unknown>>(req, 200_000);
+  if (!body) {
+    return NextResponse.json({ error: "অনুরোধটি সঠিক নয়।" }, { status: 400 });
+  }
+  const action = String(body.action || "");
+  const ip = getClientIp(req);
+  if (
+    ["login", "register", "forgot_password", "reset_password"].includes(action) &&
+    !rateLimit(`auth:${action}:${ip}`, action === "login" ? 10 : 5, 10 * 60 * 1000)
+  ) {
+    return NextResponse.json(
+      { error: "অনেকবার চেষ্টা করা হয়েছে। নিরাপত্তার জন্য ১০ মিনিট পর আবার চেষ্টা করুন।" },
+      { status: 429 }
+    );
+  }
   const db = await readDbAsync();
 
   if (action === "register") {
@@ -50,9 +65,17 @@ export async function POST(req: NextRequest) {
     const phone = String(body.phone || "").trim();
     const password = String(body.password || "");
     const name = String(body.name || "").trim() || "স্টোর ওনার";
-    const siteName = String(body.siteName || "").trim() || `${name} স্টোর`;
-    const category = (body.category as BusinessCategory) || "ecommerce";
-    const customBrief = String(body.customBrief || "").trim();
+    const siteName = (String(body.siteName || "").trim() || `${name} স্টোর`).slice(0, 80);
+    const allowedCategories: BusinessCategory[] = [
+      "ecommerce", "healthcare", "education", "hospitality", "restaurant",
+      "realestate", "wellness", "agency", "dentist", "portfolio", "services",
+    ];
+    const category: BusinessCategory = allowedCategories.includes(
+      body.category as BusinessCategory
+    )
+      ? (body.category as BusinessCategory)
+      : "ecommerce";
+    const customBrief = String(body.customBrief || "").trim().slice(0, 1500);
 
     if (!email || !email.includes("@")) {
       return NextResponse.json(
@@ -101,7 +124,7 @@ export async function POST(req: NextRequest) {
       createdAt: now.toISOString(),
     };
 
-    let baseSlug = normalizeSlug(body.slug || siteName);
+    let baseSlug = normalizeSlug(String(body.slug || siteName));
     if (db.sites.some((s) => s.slug === baseSlug)) {
       baseSlug = `${baseSlug}-${Math.random().toString(36).slice(2, 5)}`;
     }
@@ -166,12 +189,7 @@ export async function POST(req: NextRequest) {
       user: sanitizeUser(newUser),
       site: newSite,
     });
-    res.cookies.set(getSessionCookieName(), token, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 30 * 24 * 60 * 60,
-    });
+    res.cookies.set(getSessionCookieName(), token, getSessionCookieOptions());
     return res;
   }
 
@@ -216,12 +234,7 @@ export async function POST(req: NextRequest) {
       user: sanitizeUser(user),
       site,
     });
-    res.cookies.set(getSessionCookieName(), token, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 30 * 24 * 60 * 60,
-    });
+    res.cookies.set(getSessionCookieName(), token, getSessionCookieOptions());
     return res;
   }
 

@@ -3,11 +3,19 @@ import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { readDbAsync } from "./db";
 import { UserAccount } from "./types";
+import { getAuthSecret } from "./security";
 
 const SESSION_COOKIE = "webgori_auth_token";
-const AUTH_SECRET =
-  process.env.WEBGORI_AUTH_SECRET ||
-  "webgori_obsidian_hmac_secret_2026_strict_email_bound_v1";
+
+export function getSessionCookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 30 * 24 * 60 * 60,
+  };
+}
 
 export interface SessionPayload {
   userId: string;
@@ -36,7 +44,7 @@ export function signSessionToken(payload: Omit<SessionPayload, "exp">): string {
   };
   const encoded = Buffer.from(JSON.stringify(fullPayload)).toString("base64url");
   const sig = crypto
-    .createHmac("sha256", AUTH_SECRET)
+    .createHmac("sha256", getAuthSecret())
     .update(encoded)
     .digest("base64url");
   return `${encoded}.${sig}`;
@@ -47,7 +55,7 @@ export function verifySessionToken(token: string): SessionPayload | null {
     const [encoded, sig] = token.split(".");
     if (!encoded || !sig) return null;
     const expectedSig = crypto
-      .createHmac("sha256", AUTH_SECRET)
+      .createHmac("sha256", getAuthSecret())
       .update(encoded)
       .digest("base64url");
     if (

@@ -3,6 +3,7 @@ import { readDbAsync, sanitizePublicSite, writeDbAsync } from "@/lib/db";
 import { evaluateOrderRisk, normalizeBdPhone } from "@/lib/fraud-engine";
 import { buildFirstOrderEmailHtml, sendSystemEmail } from "@/lib/mailer";
 import { generateCustomerInboxReply } from "@/lib/zimi-ai";
+import { cleanText, getClientIp, rateLimit, readJsonBody } from "@/lib/security";
 import { BookingRequest, Order, OrderItem, TrackingEventLog } from "@/lib/types";
 
 function recordServerSideTracking(params: {
@@ -76,8 +77,31 @@ export async function POST(
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
-  const body = await req.json();
-  const action = body.action as string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const body = await readJsonBody<Record<string, any>>(req, 300_000);
+  if (!body) {
+    return NextResponse.json({ error: "Invalid or oversized request" }, { status: 400 });
+  }
+  const action = String(body.action || "");
+  const ipAddress = getClientIp(req);
+
+  // Per-IP anti-spam limits (protects merchants' inbox + our AI quota)
+  const limits: Record<string, [number, number]> = {
+    place_order: [8, 10 * 60 * 1000],
+    incomplete_order: [40, 10 * 60 * 1000],
+    customer_chat: [20, 10 * 60 * 1000],
+    submit_booking: [6, 10 * 60 * 1000],
+    check_booking_status: [10, 10 * 60 * 1000],
+    track_visit: [120, 10 * 60 * 1000],
+    thank_you_upsell: [10, 10 * 60 * 1000],
+  };
+  const lim = limits[action];
+  if (lim && !rateLimit(`store:${action}:${slug}:${ipAddress}`, lim[0], lim[1])) {
+    return NextResponse.json(
+      { error: "অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।" },
+      { status: 429 }
+    );
+  }
 
   const db = await readDbAsync();
   const site = db.sites.find((s) => s.slug === slug.toLowerCase());
@@ -85,8 +109,6 @@ export async function POST(
     return NextResponse.json({ error: "স্টোর পাওয়া যায়নি।" }, { status: 404 });
   }
 
-  const ipAddress =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
 
   // 1. Auto-capture Incomplete / Abandoned Checkout as soon as phone number is typed
   if (action === "incomplete_order") {
@@ -389,11 +411,12 @@ export async function POST(
       | "instagram"
       | "webchat";
     const customerName = String(body.customerName || "ওয়েবসাইট ক্রেতা");
-    const text = String(body.text || "").trim();
+    const text = cleanText(body.text, 1000);
     if (!text) return NextResponse.json({ error: "খালি মেসেজ" }, { status: 400 });
 
+    const visitorKey = cleanText(body.visitorKey, 64) || `ip_${ipAddress}`;
     let thread = site.inbox.find(
-      (t) => t.customerName === customerName && t.channel === channel
+      (t) => t.customerHandle === `${channel}:${visitorKey}` && t.channel === channel
     );
     const now = new Date().toISOString();
     if (!thread) {
@@ -401,7 +424,7 @@ export async function POST(
         id: `thr_${Date.now().toString(36)}`,
         channel,
         customerName,
-        customerHandle: String(body.customerHandle || channel),
+        customerHandle: `${channel}:${visitorKey}`,
         unread: true,
         aiHandled: site.aiConfig.autoReplyEnabled,
         messages: [],
@@ -418,6 +441,8 @@ export async function POST(
     });
     thread.unread = true;
     thread.updatedAt = now;
+    if (thread.messages.length > 60) thread.messages = thread.messages.slice(-60);
+    if (site.inbox.length > 300) site.inbox = site.inbox.slice(0, 300);
 
     let aiReplyText: string | null = null;
     if (site.aiConfig.autoReplyEnabled) {
@@ -436,7 +461,7 @@ export async function POST(
     }
 
     await writeDbAsync(db);
-    return NextResponse.json({ ok: true, thread, aiReply: aiReplyText });
+    return NextResponse.json({ ok: true, aiReply: aiReplyText });
   }
 
   // 6. Submit Appointment / Home Sample / Admission / Room / Table / Visit Booking
@@ -445,7 +470,13 @@ export async function POST(
     const customerPhone = normalizeBdPhone(String(body.customerPhone || ""));
     const doctorOrDepartment = String(body.doctorOrDepartment || "General").trim();
     const preferredDate = String(body.preferredDate || "আগামীকাল").trim();
-    const type = (body.type || "appointment") as BookingRequest["type"];
+    const allowedTypes: BookingRequest["type"][] = [
+      "appointment", "home_sample", "admission", "room_booking",
+      "table_reservation", "site_visit", "consultation",
+    ];
+    const type: BookingRequest["type"] = allowedTypes.includes(body.type)
+      ? body.type
+      : "appointment";
 
     if (!customerName || customerPhone.length < 10) {
       return NextResponse.json(
@@ -475,7 +506,7 @@ export async function POST(
       customerName,
       customerPhone,
       customerAgeOrClass: body.customerAgeOrClass
-        ? String(body.customerAgeOrClass).trim()
+        ? cleanText(body.customerAgeOrClass, 60)
         : undefined,
       doctorOrDepartment,
       preferredDate,
@@ -487,6 +518,7 @@ export async function POST(
     };
 
     site.bookings.unshift(newBooking);
+    if (site.bookings.length > 1000) site.bookings = site.bookings.slice(0, 1000);
 
     const typeLabelBn: Record<BookingRequest["type"], string> = {
       appointment: "নতুন ডাক্তার সিরিয়াল বুকিং",
@@ -529,7 +561,8 @@ export async function POST(
     const matched = bookings.find(
       (b) =>
         b.bookingNumber.toUpperCase() === queryCode &&
-        (queryPhone.length >= 4 && b.customerPhone.endsWith(queryPhone.slice(-4)))
+        queryPhone.length >= 10 &&
+        normalizeBdPhone(b.customerPhone) === queryPhone
     );
     if (!matched) {
       return NextResponse.json(
