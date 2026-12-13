@@ -44,6 +44,16 @@ import {
 import { getThemeTokens } from "@/lib/theme-styles";
 import { LanguageMenu } from "./LanguageMenu";
 import { CheckoutPanel } from "./CheckoutPanel";
+import {
+  ColorDrift,
+  CountUp,
+  KineticText,
+  ParallaxHero,
+  PinnedHorizontalRail,
+  RevealOnScroll,
+  ScrollProgressBar,
+  StickyZoomImage,
+} from "./motion/MotionKit";
 
 interface InlineEditableProps {
   value: string;
@@ -425,12 +435,26 @@ export function StorefrontView({
     setChatMsgs((prev) => [...prev, { sender: "customer", text }]);
     setSendingChat(true);
     try {
+      let visitorKey = "";
+      try {
+        visitorKey = localStorage.getItem("webgori_visitor_key") || "";
+        if (!visitorKey) {
+          visitorKey =
+            typeof crypto !== "undefined" && "randomUUID" in crypto
+              ? crypto.randomUUID()
+              : `vk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+          localStorage.setItem("webgori_visitor_key", visitorKey);
+        }
+      } catch {
+        visitorKey = `vk_${Date.now().toString(36)}`;
+      }
       const res = await fetch(`/api/store/${site.slug}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "customer_chat",
           channel: "webchat",
+          visitorKey,
           customerName: chatName || "ওয়েবসাইট ভিজিটর",
           text,
         }),
@@ -475,14 +499,23 @@ export function StorefrontView({
   const mins = Math.floor((flashSecs % 3600) / 60);
   const secs = flashSecs % 60;
 
+  const motionMode = site.motionStyle || "cinematic";
+  const motionOff = motionMode === "off" || editMode;
+  const motionCalm =
+    motionMode === "calm" ||
+    site.category === "healthcare" ||
+    site.category === "dentist" ||
+    site.category === "education";
+
   return (
     <div
-      className="min-h-screen overflow-x-hidden transition-colors duration-300 pb-20 sm:pb-0"
+      className="min-h-screen [overflow-x:clip] transition-colors duration-300 pb-20 sm:pb-0"
       style={{
         backgroundColor: tokens.isDark ? "#070709" : cs.background,
         color: tokens.isDark ? "#FFFFFF" : cs.text,
       }}
     >
+      <ScrollProgressBar color={cs.primary} disabled={motionOff} />
       {/* Framer-Style Visual Inline Editor Bar (Visible Only to Site Owner) */}
       {isOwner && (
         <div className="sticky top-0 z-50 bg-[#050507]/95 text-white backdrop-blur-xl border-b border-white/15 px-3 sm:px-5 py-2">
@@ -780,7 +813,14 @@ export function StorefrontView({
 
       {/* 4. Full-Bleed Auto-Sliding Retail Campaign Hero Slider */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7">
-        <div className="relative rounded-[28px] sm:rounded-[34px] overflow-hidden h-[380px] sm:h-[470px] bg-zinc-950 text-white shadow-xl">
+        <ParallaxHero
+          image={activeSlide.image}
+          alt={activeSlide.title}
+          disabled={motionOff}
+          calm={motionCalm}
+          className="rounded-[28px] sm:rounded-[34px] h-[380px] sm:h-[470px] bg-zinc-950 text-white shadow-xl"
+        >
+        <div className="relative h-[380px] sm:h-[470px] w-full">
           <AnimatePresence mode="wait">
             <motion.div
               key={slideIdx}
@@ -933,7 +973,182 @@ export function StorefrontView({
             ))}
           </div>
         </div>
+        </ParallaxHero>
       </section>
+
+      {/* 4.2 Signature Category-Aware Scroll Motion Showcase */}
+      {!editMode && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10">
+          {healthProfile || eduProfile ? (
+            <ColorDrift
+              from={tokens.isDark ? "#0D0D12" : cs.background}
+              to={tokens.isDark ? "#131824" : `${cs.primary}12`}
+              disabled={motionOff}
+              className="rounded-3xl p-5 sm:p-7 border border-black/10 space-y-5"
+            >
+              <div className="space-y-1">
+                <span
+                  className="inline-block text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full text-white"
+                  style={{ backgroundColor: cs.primary }}
+                >
+                  {healthProfile
+                    ? lang === "bn"
+                      ? "আস্থা ও আধুনিক চিকিৎসা"
+                      : "TRUSTED CARE"
+                    : lang === "bn"
+                    ? "এক নজরে আমাদের সাফল্য"
+                    : "ACADEMIC EXCELLENCE"}
+                </span>
+                <h2 className="text-xl sm:text-3xl font-extrabold leading-tight">
+                  <KineticText
+                    text={
+                      healthProfile
+                        ? lang === "bn"
+                          ? `${site.name} — ২৪/৭ বিশেষজ্ঞ সেবা ও নির্ভুল ডায়াগনস্টিক`
+                          : `${site.name} — 24/7 Specialist Care & Diagnostics`
+                        : lang === "bn"
+                        ? `${site.name} — আধুনিক শিক্ষা ও উজ্জ্বল ভবিষ্যৎ`
+                        : `${site.name} — Excellence in Modern Education`
+                    }
+                    disabled={motionOff}
+                    calm={motionCalm}
+                  />
+                </h2>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {(healthProfile
+                  ? [
+                      { label: "বিশেষজ্ঞ ডাক্তার", val: healthProfile.stats.doctors },
+                      { label: "সন্তুষ্ট রোগী", val: healthProfile.stats.patientsServed },
+                      { label: "ডিপার্টমেন্ট", val: healthProfile.stats.departments },
+                      { label: "ইমার্জেন্সি সেবা", val: healthProfile.stats.emergency },
+                    ]
+                  : [
+                      { label: "মোট শিক্ষার্থী", val: eduProfile!.stats.students },
+                      { label: "অভিজ্ঞ শিক্ষক", val: eduProfile!.stats.teachers },
+                      { label: "পাশের হার", val: eduProfile!.stats.passRate },
+                      { label: "ঐতিহ্য", val: eduProfile!.stats.years },
+                    ]
+                ).map((st, i) => (
+                  <RevealOnScroll
+                    key={st.label}
+                    variant={i % 2 === 0 ? "up" : "iris"}
+                    delay={i * 0.06}
+                    disabled={motionOff}
+                    calm={motionCalm}
+                    className="rounded-2xl p-4 bg-white/90 text-zinc-900 border border-black/10 shadow-sm"
+                  >
+                    <div
+                      className="text-xl sm:text-2xl font-black"
+                      style={{ color: cs.primary }}
+                    >
+                      <CountUp value={st.val} disabled={motionOff} />
+                    </div>
+                    <div className="text-xs font-semibold text-zinc-600 mt-0.5">
+                      {st.label}
+                    </div>
+                  </RevealOnScroll>
+                ))}
+              </div>
+            </ColorDrift>
+          ) : (
+            <div className="space-y-6">
+              {(site.category === "hospitality" || site.category === "realestate") && (
+                <StickyZoomImage
+                  src={site.products[0]?.images[0] || site.bannerImage}
+                  alt={site.name}
+                  disabled={motionOff}
+                  calm={motionCalm}
+                  caption={
+                    site.category === "hospitality"
+                      ? `${site.name} — প্রিমিয়াম রুম, সুইট ও রিসোর্ট এক্সপেরিয়েন্স`
+                      : `${site.name} — আপনার স্বপ্নের আধুনিক প্রপার্টি ও প্রজেক্ট`
+                  }
+                />
+              )}
+
+              {site.products.length > 0 && (
+                <PinnedHorizontalRail
+                  disabled={motionOff}
+                  calm={motionCalm}
+                  badge={
+                    site.category === "restaurant"
+                      ? "SIGNATURE MENU REEL"
+                      : site.category === "hospitality"
+                      ? "ROOMS & SUITES REEL"
+                      : site.category === "realestate"
+                      ? "FEATURED PROJECTS"
+                      : "SIGNATURE LOOKBOOK"
+                  }
+                  title={
+                    lang === "bn"
+                      ? `${site.name} — স্ক্রল করে দেখুন সেরা কালেকশন`
+                      : `${site.name} — Scroll-Driven Lookbook`
+                  }
+                  subtitle={
+                    lang === "bn"
+                      ? "নিচে স্ক্রল করলেই প্রিমিয়াম কালেকশনগুলো স্মুথভাবে আপনার সামনে ভেসে উঠবে"
+                      : "Scroll vertically to glide through our curated signature pieces"
+                  }
+                  accentColor={cs.primary}
+                >
+                  {site.products.slice(0, 6).map((prod) => (
+                    <div
+                      key={`reel-${prod.id}`}
+                      className="w-[76vw] sm:w-[300px] shrink-0 snap-start rounded-3xl overflow-hidden border border-black/10 shadow-md bg-white text-zinc-900 flex flex-col"
+                    >
+                      <div className="relative h-48 sm:h-52 overflow-hidden bg-zinc-100">
+                        <img
+                          src={prod.images[0]}
+                          alt={prod.name}
+                          className="w-full h-full object-cover hover:scale-105 transition duration-500"
+                        />
+                        {prod.badge && (
+                          <span
+                            className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-extrabold text-white shadow"
+                            style={{ backgroundColor: cs.primary }}
+                          >
+                            {prod.badge}
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                        <div>
+                          <div className="text-[11px] font-bold opacity-60 uppercase">
+                            {prod.category}
+                          </div>
+                          <div className="font-extrabold text-sm sm:text-base line-clamp-1 mt-0.5">
+                            {lang === "bn" ? prod.name : prod.nameEn}
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className="text-base font-black"
+                            style={{ color: cs.primary }}
+                          >
+                            ৳{prod.price.toLocaleString()}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => addToCart(prod, true)}
+                            className="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-extrabold transition"
+                            style={{
+                              backgroundColor: cs.buttonBg,
+                              color: cs.buttonText,
+                            }}
+                          >
+                            {lang === "bn" ? "অর্ডার করুন" : "Order"}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </PinnedHorizontalRail>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* 4.4 Dedicated Hospital, Diagnostic & Clinic Healthcare Hub */}
       {healthProfile && (

@@ -17,6 +17,7 @@ import {
   THEME_CATALOG,
 } from "./presets";
 import { normalizeSlug } from "./slug";
+import { isSafePublicUrl, safeFetch } from "./security";
 
 export interface ZimiHistoryItem {
   role: "user" | "zimi";
@@ -722,30 +723,6 @@ const GEMINI_FREE_MODELS = [
   "gemini-2.5-flash",
 ];
 
-function isSafePublicUrl(rawUrl: string): URL | null {
-  try {
-    const parsed = new URL(rawUrl);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
-    const host = parsed.hostname.toLowerCase();
-    if (
-      host === "localhost" ||
-      host === "127.0.0.1" ||
-      host === "0.0.0.0" ||
-      host === "::1" ||
-      host.startsWith("10.") ||
-      host.startsWith("192.168.") ||
-      host.startsWith("169.254.") ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
-      host.endsWith(".local")
-    ) {
-      return null;
-    }
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
 interface ReferenceSiteBlueprint {
   url: string;
   title: string;
@@ -764,7 +741,7 @@ async function analyzeReferenceUrl(
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 6500);
-    const res = await fetch(safe.toString(), {
+    const res = await safeFetch(safe.toString(), {
       signal: controller.signal,
       headers: {
         "User-Agent": "WebgoriZimiAnalyzer/2.0 (+https://webgori-ecosystem.vercel.app)",
@@ -773,7 +750,7 @@ async function analyzeReferenceUrl(
       cache: "no-store",
     });
     clearTimeout(timer);
-    if (!res.ok) return null;
+    if (!res || !res.ok) return null;
     const html = (await res.text()).slice(0, 180000);
     const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
     const descMatch =
@@ -848,8 +825,8 @@ async function extractImageInlinePart(
   const safe = isSafePublicUrl(imageUrl);
   if (!safe) return null;
   try {
-    const res = await fetch(safe.toString(), { cache: "no-store" });
-    if (!res.ok) return null;
+    const res = await safeFetch(safe.toString(), { cache: "no-store" });
+    if (!res || !res.ok) return null;
     const mimeType = res.headers.get("content-type")?.split(";")[0] || "image/jpeg";
     if (!mimeType.startsWith("image/")) return null;
     const buf = Buffer.from(await res.arrayBuffer());

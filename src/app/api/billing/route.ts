@@ -4,6 +4,7 @@ import { readDbAsync, writeDbAsync } from "@/lib/db";
 import { DEFAULT_PLATFORM_SETTINGS, PRICING_PLANS } from "@/lib/presets";
 import { sendSystemEmail } from "@/lib/mailer";
 import { PlanId, SubscriptionPaymentRequest } from "@/lib/types";
+import { cleanText, rateLimit, readJsonBody } from "@/lib/security";
 
 export async function GET() {
   const db = await readDbAsync();
@@ -49,7 +50,17 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const body = await req.json();
+  if (!rateLimit(`billing:${user.id}`, 5, 10 * 60 * 1000)) {
+    return NextResponse.json(
+      { error: "অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।" },
+      { status: 429 }
+    );
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const body = await readJsonBody<Record<string, any>>(req, 50_000);
+  if (!body) {
+    return NextResponse.json({ error: "অনুরোধটি সঠিক নয়।" }, { status: 400 });
+  }
   const planId = body.planId as PlanId;
   const paymentMethod = String(body.paymentMethod || "bkash") as
     | "bkash"
@@ -57,8 +68,8 @@ export async function POST(req: NextRequest) {
     | "rocket"
     | "bank"
     | "sslcommerz";
-  const senderNumber = String(body.senderNumber || "").trim();
-  const trxId = String(body.trxId || "").trim().toUpperCase();
+  const senderNumber = cleanText(body.senderNumber, 40);
+  const trxId = cleanText(body.trxId, 40).toUpperCase();
 
   const planMeta = PRICING_PLANS.find((p) => p.id === planId);
   if (!planMeta) {

@@ -77,6 +77,11 @@ function BanglaGuideBox({ title, text }: { title: string; text: string }) {
 export default function SuperAdminPage() {
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
+  const [usingDefaultPassword, setUsingDefaultPassword] = useState(false);
+  const [currPass, setCurrPass] = useState("");
+  const [newAdminPass, setNewAdminPass] = useState("");
+  const [confirmAdminPass, setConfirmAdminPass] = useState("");
+  const [changingPass, setChangingPass] = useState(false);
   const [dbMode, setDbMode] = useState<"supabase_cloud" | "local_json">(
     "local_json"
   );
@@ -119,6 +124,7 @@ export default function SuperAdminPage() {
       }
       const data = await res.json();
       setAuthenticated(true);
+      setUsingDefaultPassword(Boolean(data.usingDefaultPassword));
       setDbMode(data.dbMode || "local_json");
       setStats(data.stats);
       setUsers(data.users || []);
@@ -295,6 +301,43 @@ export default function SuperAdminPage() {
     }
   };
 
+  const handleChangeAdminPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newAdminPass.length < 10) {
+      showToast("⚠️ নতুন পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের দিন।");
+      return;
+    }
+    if (newAdminPass !== confirmAdminPass) {
+      showToast("⚠️ নতুন পাসওয়ার্ড দুটি মেলেনি।");
+      return;
+    }
+    setChangingPass(true);
+    try {
+      const res = await fetch("/api/super-admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_admin_password",
+          currentPassword: currPass,
+          newPassword: newAdminPass,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        playWebgoriSound("milestone_fanfare");
+        showToast("✅ অ্যাডমিন পাসওয়ার্ড সফলভাবে বদলানো হয়েছে!");
+        setCurrPass("");
+        setNewAdminPass("");
+        setConfirmAdminPass("");
+        setUsingDefaultPassword(false);
+      } else {
+        showToast(`⚠️ ${data.error || "পাসওয়ার্ড পরিবর্তন করা যায়নি।"}`);
+      }
+    } finally {
+      setChangingPass(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[#07070A] text-white flex items-center justify-center">
@@ -396,6 +439,25 @@ export default function SuperAdminPage() {
   return (
     <div className="min-h-screen bg-[#F5F7FA] text-[#0A0A0C] pb-20">
       {/* Top Founder Control Header */}
+      {usingDefaultPassword && (
+        <div className="bg-red-600 text-white px-4 py-2.5 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2">
+          <span>
+            ⚠️ আপনি এখনো ডিফল্ট পাসওয়ার্ড ব্যবহার করছেন — নিরাপত্তার জন্য এখনই বদলান
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("platform");
+              setTimeout(() => {
+                document.getElementById("admin-password-card")?.scrollIntoView({ behavior: "smooth" });
+              }, 100);
+            }}
+            className="px-3.5 py-1.5 min-h-[36px] rounded-full bg-white text-red-700 font-extrabold text-xs"
+          >
+            এখনই বদলান →
+          </button>
+        </div>
+      )}
       <header className="sticky top-0 z-30 bg-[#08080C] text-white border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -1079,6 +1141,7 @@ export default function SuperAdminPage() {
 
         {/* TAB 4: PLATFORM AI KEYS, APK & SUPPORT CHANNELS */}
         {activeTab === "platform" && (
+          <>
           <form
             onSubmit={handleSaveSettings}
             className="bg-white rounded-3xl p-6 border border-black/10 space-y-6"
@@ -1204,13 +1267,71 @@ export default function SuperAdminPage() {
             <button
               type="submit"
               disabled={savingSettings}
-              className="px-7 py-3.5 rounded-2xl bg-[#08080C] text-white text-sm font-extrabold hover:bg-zinc-800 transition"
+              className="px-7 py-3.5 min-h-[44px] rounded-2xl bg-[#08080C] text-white text-sm font-extrabold hover:bg-zinc-800 transition"
             >
               {savingSettings
                 ? "সেভ হচ্ছে..."
                 : "প্ল্যাটফর্ম সেটিংস সেভ করুন ✓"}
             </button>
           </form>
+
+          {/* Super Admin Password Change Card */}
+          <form
+            id="admin-password-card"
+            onSubmit={handleChangeAdminPassword}
+            className="mt-6 bg-white rounded-3xl border border-zinc-200 p-5 sm:p-6 space-y-4 shadow-sm"
+          >
+            <h3 className="text-base sm:text-lg font-extrabold flex items-center gap-2">
+              <Lock className="w-5 h-5 text-red-600" />
+              <span>পাসওয়ার্ড পরিবর্তন (সুপার অ্যাডমিন সিকিউরিটি)</span>
+            </h3>
+            <BanglaGuideBox
+              title="এখানে কী বসাবেন এবং কীভাবে কাজ করে"
+              text="ডিফল্ট পাসওয়ার্ড বদলে কমপক্ষে ১০ অক্ষরের নতুন শক্ত পাসওয়ার্ড দিন। সেভ করলেই পুরনো লগইন সেশন বাতিল হয়ে নতুন পাসওয়ার্ড চালু হবে।"
+            />
+            <div className="grid sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-bold mb-1">বর্তমান পাসওয়ার্ড</label>
+                <input
+                  type="password"
+                  required
+                  value={currPass}
+                  onChange={(e) => setCurrPass(e.target.value)}
+                  className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-zinc-300 text-sm bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">নতুন পাসওয়ার্ড (১০+ অক্ষর)</label>
+                <input
+                  type="password"
+                  required
+                  minLength={10}
+                  value={newAdminPass}
+                  onChange={(e) => setNewAdminPass(e.target.value)}
+                  className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-zinc-300 text-sm bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">নতুন পাসওয়ার্ড আবার লিখুন</label>
+                <input
+                  type="password"
+                  required
+                  minLength={10}
+                  value={confirmAdminPass}
+                  onChange={(e) => setConfirmAdminPass(e.target.value)}
+                  className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-zinc-300 text-sm bg-white"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={changingPass}
+              className="px-6 py-3 min-h-[44px] rounded-2xl bg-red-600 text-white text-sm font-extrabold hover:bg-red-700 transition"
+            >
+              {changingPass ? "পরিবর্তন হচ্ছে..." : "নতুন পাসওয়ার্ড সেভ করুন 🔒"}
+            </button>
+          </form>
+        </>
         )}
       </main>
     </div>

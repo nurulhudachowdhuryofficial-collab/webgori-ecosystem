@@ -3,6 +3,7 @@ import { getAuthenticatedUser } from "@/lib/auth";
 import { readDbAsync, writeDbAsync } from "@/lib/db";
 import { PRICING_PLANS } from "@/lib/presets";
 import { executeZimiCommand } from "@/lib/zimi-ai";
+import { rateLimit, readJsonBody } from "@/lib/security";
 
 function extractGoogleResourceContentUrl(rawUrl: string): {
   exportUrl: string | null;
@@ -34,7 +35,17 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const body = await req.json();
+  if (!rateLimit(`ai:${user.id}`, 30, 10 * 60 * 1000)) {
+    return NextResponse.json(
+      { error: "অনেকগুলো AI রিকোয়েস্ট হয়ে গেছে। কিছুক্ষণ পর আবার চেষ্টা করুন।" },
+      { status: 429 }
+    );
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const body = await readJsonBody<Record<string, any>>(req, 6_000_000);
+  if (!body) {
+    return NextResponse.json({ error: "ছবি বা ডেটা অনেক বড় হয়ে গেছে।" }, { status: 413 });
+  }
   const db = await readDbAsync();
   const siteIndex = db.sites.findIndex((s) => s.ownerId === user.id);
   const dbUser = db.users.find((u) => u.id === user.id)!;
@@ -100,16 +111,23 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const prompt = String(body.prompt || "").trim();
+  const prompt = String(body.prompt || "").trim().slice(0, 4000);
   if (!prompt && !body.imageUrl) {
     return NextResponse.json({ error: "প্রম্পট লিখুন বা ভয়েসে বলুন।" }, { status: 400 });
   }
 
+  const safeHistory = Array.isArray(body.history)
+    ? body.history.slice(-12).map((h: { role?: string; text?: string }) => ({
+        role: (h.role === "user" ? "user" : "zimi") as "user" | "zimi",
+        text: String(h.text || "").slice(0, 1500),
+      }))
+    : undefined;
+
   const result = await executeZimiCommand({
     site,
     prompt: prompt || "এই ছবি দিয়ে একটি ল্যান্ডিং পেজ বানিয়ে দাও",
-    imageUrl: body.imageUrl,
-    history: Array.isArray(body.history) ? body.history : undefined,
+    imageUrl: typeof body.imageUrl === "string" ? body.imageUrl : undefined,
+    history: safeHistory,
     platformSettings: db.platformSettings,
   });
 

@@ -317,6 +317,43 @@ export function ManageWebsiteTab({
         </div>
       </div>
 
+      {/* Scroll Motion Signature Control */}
+      <div className="glass-white rounded-3xl p-4 sm:p-5 border border-black/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 className="font-extrabold text-sm sm:text-base">
+            ✨ স্ক্রল অ্যানিমেশন (Scroll Motion)
+          </h3>
+          <p className="text-xs text-zinc-600 mt-0.5">
+            <strong>এখানে কী কাজ করে:</strong> আপনার সাইট স্ক্রল করলে প্রিমিয়াম প্যারালাক্স, লুকবুক স্লাইডার ও টেক্সট অ্যানিমেশন কীভাবে চলবে তা বেছে নিন।
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 shrink-0">
+          {(
+            [
+              { id: "cinematic", label: "সিনেমাটিক (সেরা)" },
+              { id: "calm", label: "শান্ত" },
+              { id: "off", label: "বন্ধ" },
+            ] as const
+          ).map((opt) => {
+            const active = (site.motionStyle || "cinematic") === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onUpdateSite({ motionStyle: opt.id })}
+                className={`px-4 py-2 min-h-[44px] rounded-2xl text-xs font-extrabold transition ${
+                  active
+                    ? "bg-[#050505] text-white shadow-md"
+                    : "bg-white border border-black/10 text-zinc-700 hover:bg-zinc-50"
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Sub-Navigation Pills */}
       <div className="flex flex-wrap gap-2">
         {[

@@ -1,6 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSuperAdminUser } from "@/lib/auth";
-import { isCloudDbConfigured, readDbAsync, writeDbAsync } from "@/lib/db";
+import {
+  getSessionCookieName,
+  getSessionCookieOptions,
+  getSuperAdminUser,
+  hashPassword,
+  signSessionToken,
+  verifyPassword,
+} from "@/lib/auth";
+import {
+  isCloudDbConfigured,
+  readDbAsync,
+  SUPER_ADMIN_DEFAULT_PASSWORD,
+  writeDbAsync,
+} from "@/lib/db";
+import { cleanText, readJsonBody } from "@/lib/security";
 import { sendSystemEmail } from "@/lib/mailer";
 import { DEFAULT_PLATFORM_SETTINGS, PRICING_PLANS } from "@/lib/presets";
 import { PlanId, PlatformSettings, UserAccount } from "@/lib/types";
@@ -72,9 +85,15 @@ export async function GET() {
     };
   });
 
+  const usingDefaultPassword = await verifyPassword(
+    SUPER_ADMIN_DEFAULT_PASSWORD,
+    admin.passwordHash
+  );
+
   return NextResponse.json({
     ok: true,
     admin: sanitizeUser(admin),
+    usingDefaultPassword,
     dbMode: isCloudDbConfigured() ? "supabase_cloud" : "local_json",
     stats: {
       totalUsers: db.users.length,
@@ -100,16 +119,62 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const body = await req.json();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const body = await readJsonBody<Record<string, any>>(req, 200_000);
+  if (!body) {
+    return NextResponse.json({ error: "অনুরোধটি সঠিক নয়।" }, { status: 400 });
+  }
   const action = String(body.action || "");
   const db = await readDbAsync();
 
+  if (action === "change_admin_password") {
+    const currentPassword = String(body.currentPassword || "");
+    const newPassword = String(body.newPassword || "");
+    if (newPassword.length < 10) {
+      return NextResponse.json(
+        { error: "নতুন পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে।" },
+        { status: 400 }
+      );
+    }
+    const targetAdmin = db.users.find((u) => u.id === admin.id);
+    if (!targetAdmin) {
+      return NextResponse.json({ error: "অ্যাডমিন পাওয়া যায়নি।" }, { status: 404 });
+    }
+    const okCurr = await verifyPassword(currentPassword, targetAdmin.passwordHash);
+    if (!okCurr) {
+      return NextResponse.json(
+        { error: "বর্তমান পাসওয়ার্ড সঠিক নয়।" },
+        { status: 400 }
+      );
+    }
+    targetAdmin.passwordHash = await hashPassword(newPassword);
+    targetAdmin.passwordVersion += 1;
+    await writeDbAsync(db);
+    const token = signSessionToken({
+      userId: targetAdmin.id,
+      email: targetAdmin.email,
+      phone: targetAdmin.phone,
+      passwordVersion: targetAdmin.passwordVersion,
+    });
+    const res = NextResponse.json({ ok: true, message: "পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে!" });
+    res.cookies.set(getSessionCookieName(), token, getSessionCookieOptions());
+    return res;
+  }
+
   if (action === "update_platform_settings") {
-    const incoming = (body.settings || {}) as Partial<PlatformSettings>;
-    db.platformSettings = {
-      ...(db.platformSettings || DEFAULT_PLATFORM_SETTINGS),
-      ...incoming,
-    };
+    const incoming = (body.settings || {}) as Record<string, unknown>;
+    const current = { ...(db.platformSettings || DEFAULT_PLATFORM_SETTINGS) };
+    const next: Record<string, unknown> = { ...current };
+    for (const key of Object.keys(DEFAULT_PLATFORM_SETTINGS) as (keyof PlatformSettings)[]) {
+      if (key in incoming) {
+        if (typeof DEFAULT_PLATFORM_SETTINGS[key] === "boolean") {
+          next[key] = Boolean(incoming[key]);
+        } else {
+          next[key] = cleanText(incoming[key], 300);
+        }
+      }
+    }
+    db.platformSettings = next as unknown as PlatformSettings;
     await writeDbAsync(db);
     return NextResponse.json({
       ok: true,

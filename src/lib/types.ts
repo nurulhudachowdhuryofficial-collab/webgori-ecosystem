@@ -484,6 +484,7 @@ export interface StoreSite {
     product: ThemeId;
     thankYou: ThemeId;
   };
+  motionStyle?: "cinematic" | "calm" | "off";
   colorScheme?: BrandColorScheme;
   educationProfile?: EducationProfile;
   healthcareProfile?: HealthcareProfile;

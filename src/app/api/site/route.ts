@@ -6,6 +6,7 @@ import {
   sendSystemEmail,
 } from "@/lib/mailer";
 import { StoreSite } from "@/lib/types";
+import { readJsonBody } from "@/lib/security";
 
 export async function PATCH(req: NextRequest) {
   const user = await getAuthenticatedUser();
@@ -13,7 +14,11 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "অনুমতি নেই। লগইন করুন।" }, { status: 401 });
   }
 
-  const body = await req.json();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const body = await readJsonBody<Record<string, any>>(req, 1_500_000);
+  if (!body) {
+    return NextResponse.json({ error: "ডেটা অনেক বড় বা সঠিক নয়।" }, { status: 413 });
+  }
   const db = await readDbAsync();
   const siteIndex = db.sites.findIndex((s) => s.ownerId === user.id);
   if (siteIndex === -1) {
@@ -129,11 +134,16 @@ export async function PATCH(req: NextRequest) {
       updates.slug = clean;
     }
 
+    const safeUpdates = { ...updates } as Record<string, unknown>;
+    delete safeUpdates.id;
+    delete safeUpdates.ownerId;
+    delete safeUpdates.createdAt;
     db.sites[siteIndex] = {
       ...site,
-      ...updates,
+      ...(safeUpdates as Partial<StoreSite>),
       id: site.id,
       ownerId: site.ownerId,
+      createdAt: site.createdAt,
     };
     await writeDbAsync(db);
   }
