@@ -1,63 +1,23 @@
 import type { Metadata } from "next";
-import {
-  Outfit,
-  Cormorant_Garamond,
-  Dancing_Script,
-  Baloo_Da_2,
-  Anek_Bangla,
-  Tiro_Bangla,
-  Galada,
-} from "next/font/google";
+import { Plus_Jakarta_Sans, Anek_Bangla } from "next/font/google";
 import "./globals.css";
 
-const outfit = Outfit({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-outfit",
+  variable: "--font-jakarta",
 });
 
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-cormorant",
-});
-
-const dancing = Dancing_Script({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-dancing",
-});
-
-const baloo = Baloo_Da_2({
+const anekBangla = Anek_Bangla({
   subsets: ["bengali", "latin"],
   weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-baloo",
-});
-
-const anek = Anek_Bangla({
-  subsets: ["bengali", "latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-anek",
 });
 
-const tiro = Tiro_Bangla({
-  subsets: ["bengali", "latin"],
-  weight: ["400"],
-  style: ["normal", "italic"],
-  variable: "--font-tiro",
-});
-
-const galada = Galada({
-  subsets: ["bengali", "latin"],
-  weight: ["400"],
-  variable: "--font-galada",
-});
-
 export const metadata: Metadata = {
-  title: "Webgori Studio — মাত্র কয়েক সেকেন্ডেই Launch করুন আপনার Dream Website",
+  title: "Webgori — আপনার ব্যবসার জন্য বিশ্বমানের ওয়েবসাইট ও AI ইকোসিস্টেম",
   description:
-    "AI-First Multi-Tenant Website & E-Commerce Ecosystem. Powered by Zimi 3D Voice AI, 8 Distinct Themes, Server-Side Meta CAPI & Smart Anti-Fake-Order Guard.",
+    "ই-কমার্স, হসপিটাল, স্কুল-মাদ্রাসা, হোটেল-রিসোর্ট ও যেকোনো ব্যবসার জন্য প্রিমিয়াম স্ক্রল-অ্যানিমেটেড ওয়েবসাইট, ব্র্যান্ডেড মোবাইল অ্যাপ এবং জিমি AI অ্যাসিস্ট্যান্ট।",
   manifest: "/manifest.json",
 };
 
@@ -69,9 +29,9 @@ export default function RootLayout({
   return (
     <html
       lang="bn"
-      className={`${outfit.variable} ${cormorant.variable} ${dancing.variable} ${baloo.variable} ${anek.variable} ${tiro.variable} ${galada.variable}`}
+      className={`${jakarta.variable} ${anekBangla.variable}`}
     >
-      <body className="min-h-screen bg-[#F7F8FA] text-[#050505] font-sans selection:bg-black selection:text-white">
+      <body className="min-h-screen bg-[#FAFAFC] text-[#09090B] font-sans antialiased selection:bg-[#09090B] selection:text-white">
         {children}
       </body>
     </html>
